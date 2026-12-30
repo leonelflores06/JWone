@@ -11,7 +11,7 @@ function Puerta({ t, children, pie }: { t: string; children: ReactNode; pie?: Re
   return <main className="puerta">
     <BotonTema />
     <img className="logo" src="/logo.webp" alt="JW.ORG" width="77" height="77" />
-    <div className="caja vidrio"><h1>{t}</h1>{children}</div>
+    <div className="caja panel"><h1>{t}</h1>{children}</div>
     {pie}
     <Link to="/privacidad" className="chico">Privacidad</Link>
     {publico.sinCorreo && <p className="aviso ojo chico">Todavía no se envían correos, así que las cuentas nuevas no se pueden confirmar. Falta configurarlo en el servidor.</p>}
@@ -29,7 +29,7 @@ function BotonGoogle({ hacer }: { hacer: (credencial: string) => void }) {
     const listo = () => {
       const g = (window as any).google.accounts.id;
       g.initialize({ client_id: publico.googleClientId, callback: (r: any) => accion.current(r.credential) });
-      if (ref.current) g.renderButton(ref.current, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'es', width: Math.min(400, ref.current.clientWidth) });
+      if (ref.current) g.renderButton(ref.current, { theme: 'outline', size: 'large', shape: 'rectangular', text: 'continue_with', locale: 'es', width: Math.min(400, ref.current.clientWidth) });
     };
     if ((window as any).google?.accounts) return listo();
     const s = Object.assign(document.createElement('script'), { src: 'https://accounts.google.com/gsi/client', async: true, onload: listo });
@@ -111,8 +111,8 @@ export function SinCongregacion() {
   return <Puerta t={`Hola, ${usuario.nombre}`} pie={<Boton onClick={() => pedir('POST', '/salir').finally(refrescar)}>Cerrar sesión</Boton>}>
     <p>Para empezar, unite a tu congregación.</p>
     <div className="eleccion">
-      <Link to="/unirse"><span className="ficha azul"><Icono n="grupo" /></span><span><strong>Unirme a una congregación</strong><br /><span className="suave">Con el código o el enlace que te pasaron</span></span></Link>
-      <Link to="/crear"><span className="ficha turquesa"><Icono n="congregacion" /></span><span><strong>Crear una congregación</strong><br /><span className="suave">Si la tuya todavía no usa la app</span></span></Link>
+      <Link to="/unirse"><span className="ficha"><Icono n="grupo" /></span><span><strong>Unirme a una congregación</strong><br /><span className="suave">Con el código o el enlace que te pasaron</span></span></Link>
+      <Link to="/crear"><span className="ficha"><Icono n="congregacion" /></span><span><strong>Crear una congregación</strong><br /><span className="suave">Si la tuya todavía no usa la app</span></span></Link>
     </div>
   </Puerta>;
 }

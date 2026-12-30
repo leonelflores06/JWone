@@ -73,7 +73,7 @@ export function Metricas() {
   const d = useDatos<any[]>(`${ruta}/metricas`);
   const por = Object.groupBy(d.datos ?? [], (x) => x.metrica);
   return <><Titulo t="Métricas" sub="Se calculan solas dos veces por día" />{!d.datos?.length && <section className="tarjeta"><Estado d={d} vacio="Todavía no hay datos. Aparecen después del primer cálculo." /></section>}
-    <div className="accesos">{Object.entries(por).map(([k, l]) => <div key={k} className="tarjeta"><p className="suave">{METRICAS[k] ?? k}</p><p className="cifra numero">{l!.at(-1).valor}</p>{l!.length > 1 && <p className="chico suave">Hace {l!.length - 1} días: {l![0].valor}</p>}</div>)}</div></>;
+    <div className="dos">{Object.entries(por).map(([k, l]) => <div key={k} className="tarjeta"><p className="suave">{METRICAS[k] ?? k}</p><p className="cifra numero">{l!.at(-1).valor}</p>{l!.length > 1 && <p className="chico suave">Hace {l!.length - 1} días: {l![0].valor}</p>}</div>)}</div></>;
 }
 
 const TABLAS: Record<string, string> = { asignaciones: 'Asignaciones', reunion_partes: 'Partes del programa', reuniones: 'Reuniones', semanas: 'Semanas', limpieza_turnos: 'Limpieza', informes: 'Informes', personas: 'Hermanos', membresias: 'Roles y altas', membresias_permisos: 'Permisos', invitaciones: 'Invitaciones', territorios: 'Territorios', territorio_cambios: 'Cambios de territorio', salidas_predicacion: 'Salidas', anuncios: 'Anuncios', reunion_materiales: 'Material de sonido', archivos: 'Archivos', importaciones: 'Cargas de Excel', puestos: 'Puestos', congregaciones: 'Congregación', congregacion_dias_reunion: 'Días de reunión', grupos_limpieza: 'Grupos de limpieza', grupos_predicacion: 'Grupos de predicación' };

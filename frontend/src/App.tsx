@@ -50,21 +50,21 @@ function Marco() {
   const principales = (conIcono: boolean) => PRINCIPALES.map(([a, t, i]) => <NavLink key={a} to={a} end={a === '/'} className={({ isActive }) => (isActive ? 'activo' : '')}>{conIcono ? <><Icono n={i} /><span>{t}</span></> : t}</NavLink>);
   const gestion = GESTION.filter((g) => puede(g[3]));
   return <>
-    <div className="barra vidrio">
+    <div className="barra">
       <Boton tipo="redondo" icono="menu" aria-label="Abrir el menú" onClick={() => menu.current?.showModal()} />
       <Link to="/" className="marca">{cong!.nombre}</Link>
       <nav ref={arriba} className="enlaces deslizante" aria-label="Secciones">{principales(false)}</nav>
       <BotonTema />
       <Link to="/avisos" className="boton redondo" aria-label={sinLeer ? `Avisos: ${sinLeer} sin leer` : 'Avisos'}><Icono n="campana" />{sinLeer > 0 && <span className="punto">{sinLeer}</span>}</Link>
     </div>
-    <dialog ref={menu} className="menu vidrio" aria-label="Menú" onClick={(e) => { if (e.target === menu.current) menu.current.close(); }}>
+    <dialog ref={menu} className="menu panel" aria-label="Menú" onClick={(e) => { if (e.target === menu.current) menu.current.close(); }}>
       <div className="fila entre"><strong>{cong!.nombre}</strong><Boton tipo="redondo" icono="cerrar" aria-label="Cerrar el menú" onClick={() => menu.current?.close()} /></div>
       {congregaciones.length > 1 && <select aria-label="Cambiar de congregación" value={cong!.id} onChange={(e) => elegir(Number(e.target.value))}>{congregaciones.map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.activa ? '' : ' (desactivada)'}</option>)}</select>}
       <nav>{usuario.adminGeneral && enlace(['/congregaciones', 'Todas las congregaciones', 'congregacion'])}{MENU.map(enlace)}{gestion.length > 0 && <h2>Gestión</h2>}{gestion.map(enlace)}<h2>Mi cuenta</h2>{enlace(['/ajustes', 'Ajustes', 'ajustes'])}</nav>
       <Boton tipo="ancho" icono="puerta" style={{ marginTop: '1rem' }} onClick={() => pedir('POST', '/salir').finally(refrescar)}>Cerrar sesión</Boton>
     </dialog>
     <main className="pagina" key={cong!.id}>{!cong!.activa && <p className="aviso ojo" style={{ marginTop: '1rem' }}>Esta congregación está desactivada: sus hermanos no pueden entrar.</p>}<Contencion key={lugar.pathname}><Outlet /></Contencion></main>
-    <nav ref={abajo} className="muelle vidrio deslizante" aria-label="Secciones">{principales(true)}</nav>
+    <nav ref={abajo} className="muelle panel deslizante" aria-label="Secciones">{principales(true)}</nav>
     <footer className="pie"><img src="/logo.webp" alt="JW.ORG" width="62" height="62" /><p>{cong!.nombre}{cong!.ciudad ? `, ${cong!.ciudad}` : ''}<br /><Link to="/privacidad">Privacidad</Link></p></footer>
   </>;
 }

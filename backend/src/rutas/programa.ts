@@ -131,14 +131,15 @@ programa.put('/reuniones/:id/puestos/:puesto', async (req, res) => {
   res.json({});
 });
 
+// Desde el lunes: lo que ya pasó esta semana se muestra aparte, no desaparece.
 programa.get('/mis-asignaciones', async (req, res) => {
   const { congregacion: cong, personaId } = req.miembro!;
   const [reuniones, salidas] = await Promise.all([
     filas(`SELECT a.id, r.id AS reunion_id, r.fecha, r.hora, r.estado, pu.nombre AS puesto, pu.area_id, rp.titulo, a.lugar
        FROM asignaciones a JOIN reuniones r ON r.id = a.reunion_id JOIN puestos pu ON pu.id = a.puesto_id
        LEFT JOIN reunion_partes rp ON rp.reunion_id = r.id AND rp.puesto_id = pu.id
-      WHERE a.persona_id = ? AND r.fecha >= fn_hoy(?) ORDER BY r.fecha, r.hora, pu.orden`, [personaId, cong]),
-    filas(`SELECT id, fecha, hora, punto_encuentro FROM salidas_predicacion WHERE conductor_id = ? AND activa = 1 AND fecha >= fn_hoy(?) ORDER BY fecha, hora`, [personaId, cong]),
+      WHERE a.persona_id = ? AND r.fecha >= fn_lunes(fn_hoy(?)) ORDER BY r.fecha, r.hora, pu.orden`, [personaId, cong]),
+    filas(`SELECT id, fecha, hora, punto_encuentro FROM salidas_predicacion WHERE conductor_id = ? AND activa = 1 AND fecha >= fn_lunes(fn_hoy(?)) ORDER BY fecha, hora`, [personaId, cong]),
   ]);
   res.json({ reuniones, salidas });
 });

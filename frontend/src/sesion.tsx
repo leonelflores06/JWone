@@ -28,7 +28,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     h.dataset.modo = yo?.usuario?.modo_simple ? 'simple' : 'normal';
     h.dataset.texto = yo?.usuario?.tamano_texto ?? 'normal';
   }, [yo]);
-  if (error) return <div className="puerta"><div className="caja vidrio"><h1>No pudimos conectar</h1><p>{error}</p><button className="boton fuerte" onClick={arrancar}>Reintentar</button></div></div>;
+  if (error) return <div className="puerta"><div className="caja panel"><h1>No pudimos conectar</h1><p>{error}</p><button className="boton fuerte" onClick={arrancar}>Reintentar</button></div></div>;
   if (!yo || !publico) return <div className="puerta" role="status"><img className="logo" src="/logo.webp" alt="Cargando" /></div>;
   // El administrador general elige en cuál entrar; los demás van directo a la suya.
   const cong = yo.congregaciones.find((c) => c.id === elegida) ?? (yo.usuario?.adminGeneral ? null : yo.congregaciones[0]) ?? null;

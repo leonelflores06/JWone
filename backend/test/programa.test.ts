@@ -164,3 +164,14 @@ test('recordatorios: día 3 a la mañana, una vez, solo a quien falta y quiere c
   await bd.pool.query('CALL sp_limpiar_vencidos()');
   assert.ok((await g.admin.pedir('GET', `${g.c}/metricas`)).json.some((m: any) => m.metrica === 'miembros_activos' && m.valor === 4));
 });
+
+test('una asignación de esta semana sigue en "Las mías" aunque la reunión ya haya pasado', async () => {
+  const g = await congregacion();
+  const h = await sumar(g);
+  const s = await semana(g.admin, g.c, (await semanas(g))[0].fecha_inicio);
+  const r = s.reuniones[0];
+  assert.equal((await g.admin.pedir('PUT', `${g.c}/reuniones/${r.id}`, { fecha: s.fecha_inicio, hora: '19:30', estado: 'programada' })).estado, 200);
+  assert.equal((await g.admin.pedir('PUT', `${g.c}/reuniones/${r.id}/puestos/${r.puestos[0].id}`, { personas: [h.personaId] })).estado, 200);
+  const mias = (await h.pedir('GET', `${g.c}/mis-asignaciones`)).json.reuniones;
+  assert.deepEqual(mias.map((x: any) => [x.reunion_id, x.fecha]), [[r.id, s.fecha_inicio]]);
+});

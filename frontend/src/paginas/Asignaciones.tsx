@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { diaLargo, horaCorta, lunesDe, mayuscula, pedir, sumarDias, useAccion, useDatos } from '../api.ts';
 import { useSesion } from '../sesion.tsx';
@@ -36,19 +36,19 @@ export function Asignaciones() {
 }
 
 function Reunion({ r, area, edita, editar }: { r: any; area: number; edita: boolean; editar: (e: any) => void }) {
-  const { puede } = useSesion();
+  const { puede, cong } = useSesion();
   const puestos = r.puestos.filter((p: any) => p.area_id === area);
   const linea = (p: any) => <div key={p.id} className={`puesto ${p.hora ? '' : 'sin-hora'}`}>
     {p.hora && <span className="hora suave numero">{horaCorta(p.hora)}</span>}
     <span>{p.titulo ?? p.nombre}{p.minutos ? <span className="suave"> ({p.minutos} min)</span> : null}{p.titulo && p.titulo !== p.nombre && <span className="chico suave"><br />{p.nombre}</span>}</span>
-    <span className="quien">{p.personas.length ? p.personas.map((x: any) => x.nombre).join(area === 2 ? ' / ' : ', ') : <span className="vacio">Sin asignar</span>}</span>
+    <span className="quien">{p.personas.length ? p.personas.map((x: any, i: number) => <Fragment key={x.id}>{i > 0 && (area === 2 ? ' / ' : ', ')}{x.id === cong!.personaId ? <mark>{x.nombre} (vos)</mark> : x.nombre}</Fragment>) : <span className="vacio">Sin asignar</span>}</span>
     {edita && r.estado === 'programada' ? <Boton tipo="redondo editar" icono="lapiz" aria-label={`Asignar ${p.nombre}`} onClick={() => editar({ que: 'puesto', r, p })} /> : <span />}
   </div>;
   const generales = puestos.filter((p: any) => p.seccion === 'general');
   const esFinal = (p: any) => /final|conclusi/i.test(p.nombre);
   return <section className="tarjeta">
     <div className="fila entre"><div><h2>{mayuscula(diaLargo(r.fecha))}, {horaCorta(r.hora)}</h2><p className="suave">{r.tipo === 'entre_semana' ? 'Reunión de entre semana' : 'Reunión pública y La Atalaya'}</p></div>
-      <div className="fila">{r.estado === 'cancelada' && <span className="etiqueta mal">No hay reunión{r.motivo ? `: ${r.motivo}` : ''}</span>}{puede('reuniones.gestionar') && <Boton tipo="redondo extra" icono="ajustes" aria-label="Cambiar día u hora de esta reunión" onClick={() => editar({ que: 'reunion', r })} />}</div></div>
+      <div className="fila">{r.estado === 'programada' && r.fecha < cong!.hoy && <span className="etiqueta">Ya pasó</span>}{r.estado === 'cancelada' && <span className="etiqueta mal">No hay reunión{r.motivo ? `: ${r.motivo}` : ''}</span>}{puede('reuniones.gestionar') && <Boton tipo="redondo extra" icono="ajustes" aria-label="Cambiar día u hora de esta reunión" onClick={() => editar({ que: 'reunion', r })} />}</div></div>
     {r.estado === 'programada' && <>
       {area === 2 && (r.tema || r.canciones || edita) && <div className="fila entre"><p>{r.tema && <strong>{r.tema}</strong>}{r.tema && r.canciones && ', '}{r.canciones && `canciones ${r.canciones}`}{!r.tema && !r.canciones && <span className="suave">Sin lectura ni canciones cargadas</span>}</p>{edita && <Boton tipo="redondo" icono="lapiz" aria-label="Cambiar lectura y canciones" onClick={() => editar({ que: 'tema', r })} />}</div>}
       <div>{generales.filter((p: any) => !esFinal(p)).map(linea)}</div>
@@ -60,14 +60,17 @@ function Reunion({ r, area, edita, editar }: { r: any; area: number; edita: bool
 }
 
 function Mias() {
-  const { ruta } = useSesion();
+  const { ruta, cong } = useSesion();
   const d = useDatos(`${ruta}/mis-asignaciones`);
   const [material, setMaterial] = useState<any>(null);
-  return <section className="tarjeta"><Estado d={d}>{d.datos && (d.datos.reuniones.length + d.datos.salidas.length === 0 ? <p>No tenés asignaciones por ahora.</p> : <ul className="lista">
-    {d.datos.reuniones.map((a: any) => <li key={a.id}><div className="crece"><strong>{a.puesto}{a.titulo ? `: ${a.titulo}` : ''}</strong>{a.area_id === 2 && a.lugar > 1 && ' (ayudante)'}<br /><span className="suave">{mayuscula(diaLargo(a.fecha))}, {horaCorta(a.hora)}</span></div>
-      {a.estado === 'cancelada' ? <span className="etiqueta mal">Cancelada</span> : a.area_id === 1 && <Boton icono="archivo" onClick={() => setMaterial({ id: a.reunion_id, fecha: a.fecha })}>Material</Boton>}</li>)}
-    {d.datos.salidas.map((s: any) => <li key={`s${s.id}`}><div className="crece"><strong>Conducir la salida: {s.punto_encuentro}</strong><br /><span className="suave">{mayuscula(diaLargo(s.fecha))}, {horaCorta(s.hora)}</span></div></li>)}</ul>)}</Estado>
-    {material && <Dialogo t={`Material del ${diaLargo(material.fecha)}`} cerrar={() => setMaterial(null)}><Material r={material} /></Dialogo>}</section>;
+  const reunion = (a: any) => <li key={a.id}><div className="crece"><strong>{a.puesto}{a.titulo ? `: ${a.titulo}` : ''}</strong>{a.area_id === 2 && a.lugar > 1 && ' (ayudante)'}<br /><span className="suave">{mayuscula(diaLargo(a.fecha))}, {horaCorta(a.hora)}</span></div>
+    {a.estado === 'cancelada' ? <span className="etiqueta mal">Cancelada</span> : a.area_id === 1 && <Boton icono="archivo" onClick={() => setMaterial({ id: a.reunion_id, fecha: a.fecha })}>Material</Boton>}</li>;
+  const salida = (s: any) => <li key={`s${s.id}`}><div className="crece"><strong>Conducir la salida: {s.punto_encuentro}</strong><br /><span className="suave">{mayuscula(diaLargo(s.fecha))}, {horaCorta(s.hora)}</span></div></li>;
+  const lista = (sirve: (x: any) => boolean) => [...d.datos.reuniones.filter(sirve).map(reunion), ...d.datos.salidas.filter(sirve).map(salida)];
+  const vienen = d.datos ? lista((x) => x.fecha >= cong!.hoy) : [], pasaron = d.datos ? lista((x) => x.fecha < cong!.hoy) : [];
+  return <><section className="tarjeta"><Estado d={d}>{vienen.length ? <ul className="lista">{vienen}</ul> : <p>No tenés asignaciones por delante.</p>}</Estado></section>
+    {pasaron.length > 0 && <section className="tarjeta"><h2>Ya pasaron esta semana</h2><ul className="lista">{pasaron}</ul></section>}
+    {material && <Dialogo t={`Material del ${diaLargo(material.fecha)}`} cerrar={() => setMaterial(null)}><Material r={material} /></Dialogo>}</>;
 }
 
 function Material({ r }: { r: any }) {
@@ -89,14 +92,14 @@ function Editar({ e, semana, cerrar }: { e: any; semana: any; cerrar: (cambio: b
 }
 
 function EditarPuesto({ r, p, cerrar }: { r: any; p: any; cerrar: (c: boolean) => void }) {
-  const { ruta } = useSesion();
+  const { ruta, cong } = useSesion();
   const personas = useDatos<any[]>(`${ruta}/personas`);
   const [quienes, setQuienes] = useState<(number | null)[]>(() => Array.from({ length: Math.max(p.cupo, p.personas.length) }, (_, i) => p.personas[i]?.id ?? null));
   const [parte, setParte] = useState({ titulo: p.titulo ?? '', hora: horaCorta(p.hora), minutos: p.minutos ? String(p.minutos) : '' });
   const a = useAccion();
   const lista = [...(personas.datos ?? []), ...p.personas.filter((x: any) => personas.datos && !personas.datos.some((y) => y.id === x.id))];
   const nombreLugar = (i: number) => (p.area_id === 2 ? (i === 0 ? 'Hermano' : /estudio b/i.test(p.nombre) ? 'Lector' : 'Ayudante') : quienes.length > 1 ? `Hermano ${i + 1}` : 'Hermano');
-  return <Dialogo t={p.nombre} cerrar={() => cerrar(false)}><p className="suave">{mayuscula(diaLargo(r.fecha))}</p><Estado d={personas}>
+  return <Dialogo t={p.nombre} cerrar={() => cerrar(false)}>{r.fecha < cong!.hoy ? <p className="aviso ojo">Esta reunión ya pasó: fue el {diaLargo(r.fecha)}. Si querés asignar la próxima, cambiá de semana.</p> : <p className="suave">{mayuscula(diaLargo(r.fecha))}</p>}<Estado d={personas}>
     <form onSubmit={async (e) => { e.preventDefault(); if (await a.hacer(() => pedir('PUT', `${ruta}/reuniones/${r.id}/puestos/${p.id}`, { personas: quienes.filter((x) => x !== null), titulo: parte.titulo, hora: parte.hora || null, minutos: Number(parte.minutos) || null }))) cerrar(true); }}>
       {quienes.map((q, i) => <Campo key={i} t={nombreLugar(i)}><Elegir v={q} lista={lista} cambiar={(n) => setQuienes(quienes.map((x, j) => (j === i ? n : x)))} /></Campo>)}
       {quienes.length < 10 && <Boton icono="mas" onClick={() => setQuienes([...quienes, null])}>Sumar otro</Boton>}

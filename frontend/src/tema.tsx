@@ -11,7 +11,7 @@ const resuelto = () => { const p = actual(); return p === 'automatico' ? (sistem
 function aplicar() {
   const t = resuelto();
   document.documentElement.dataset.tema = t;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'oscuro' ? '#050918' : '#f1f4ff');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'oscuro' ? '#2d4369' : '#4a6da7');
   for (const f of oyentes) f();
 }
 sistema.addEventListener('change', aplicar);

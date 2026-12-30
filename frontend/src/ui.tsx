@@ -45,7 +45,7 @@ export function useIndicador<T extends HTMLElement>(elegida: string, cambio: unk
     if (a && c.scrollWidth > c.clientWidth) c.scrollTo({ left: a.offsetLeft - (c.clientWidth - a.offsetWidth) / 2, behavior: c.classList.contains('listo') ? 'smooth' : 'instant' });
     const cuadro = requestAnimationFrame(() => c.classList.add('listo'));
     const tamano = new ResizeObserver(medir);
-    tamano.observe(c);
+    for (const x of [c, ...c.children]) tamano.observe(x); // las opciones cambian de ancho cuando termina de cargar la letra
     return () => { cancelAnimationFrame(cuadro); tamano.disconnect(); };
   }, [elegida, cambio]);
   return ref;
@@ -97,7 +97,7 @@ export function SelectorSemana({ lunes, cambiar }: { lunes: string; cambiar: (l:
   const { cong } = useSesion();
   const actual = lunesDe(cong!.hoy), fin = sumarDias(lunes, 6);
   const n = Math.round((Date.parse(lunes) - Date.parse(actual)) / 604_800_000);
-  return <div className="semana-nav vidrio">
+  return <div className="semana-nav panel">
     <Boton tipo="redondo" icono="izquierda" aria-label="Semana anterior" onClick={() => cambiar(sumarDias(lunes, -7))} />
     <div><strong key={lunes}>{lunes.slice(5, 7) === fin.slice(5, 7) ? Number(lunes.slice(8)) : diaMes(lunes)} al {diaMes(fin)}</strong><br />
       {n === 0 ? <span className="chico suave">Esta semana</span> : <button type="button" className="enlace" onClick={() => cambiar(actual)}>Volver a esta semana</button>}</div>
