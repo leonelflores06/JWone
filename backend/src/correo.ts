@@ -8,6 +8,20 @@ import { config, raiz } from './config.ts';
 export const carpetaPrueba = join(raiz, 'var', `correos-${config.bd.database}`);
 const transporte = config.smtp ? nodemailer.createTransport(config.smtp) : null;
 
+/** "Nombre <correo>" en partes, como lo pide la API de Brevo. */
+function remitente() {
+  const [, nombre, correo] = /^(.*?)\s*<([^<>]+)>$/.exec(config.correoDesde) ?? [, '', config.correoDesde];
+  return nombre ? { name: nombre, email: correo } : { email: correo };
+}
+
+export async function enviarPorBrevo(clave: string, para: string, a: { asunto: string; texto: string; html: string }) {
+  const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST', headers: { 'api-key': clave, 'content-type': 'application/json', accept: 'application/json' }, signal: AbortSignal.timeout(20_000),
+    body: JSON.stringify({ sender: remitente(), to: [{ email: para }], subject: a.asunto, textContent: a.texto, htmlContent: a.html }),
+  });
+  if (!r.ok) throw new Error(`Brevo respondió ${r.status}: ${(await r.text()).slice(0, 180)}`);
+}
+
 /** Encola dentro de la transacción de quien llama: si algo falla, el correo tampoco sale. */
 export async function encolar(c: PoolConnection, para: string, plantilla: string, datos: Fila & { enlace: string }) {
   await ejecutar(c, 'INSERT INTO correos_cola (para, plantilla, datos) VALUES (?, ?, ?)', [para, plantilla, JSON.stringify(datos)]);
@@ -34,7 +48,9 @@ export function armar(p: Fila, datos: Fila) {
 async function enviar(m: Fila) {
   const datos = JSON.parse(m.datos ?? '{}');
   const a = armar(m, datos);
-  if (transporte) {
+  if (config.brevoClave) {
+    await enviarPorBrevo(config.brevoClave, m.para, a);
+  } else if (transporte) {
     await transporte.sendMail({ from: config.correoDesde, to: { name: '', address: m.para }, subject: a.asunto, text: a.texto, html: a.html });
   } else {
     mkdirSync(carpetaPrueba, { recursive: true });

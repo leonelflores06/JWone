@@ -1,6 +1,6 @@
 import { app } from './app.ts';
 import { escribir, filas, pool } from './bd.ts';
-import { config, produccion } from './config.ts';
+import { config, enviaCorreos, produccion } from './config.ts';
 import { iniciarCorreo } from './correo.ts';
 import { desfase } from './rutas/congregacion.ts';
 
@@ -15,7 +15,8 @@ async function actualizarHusos() {
 const avisar = (e: Error) => console.error('Husos horarios:', e.message);
 await actualizarHusos();
 const husos = setInterval(() => actualizarHusos().catch(avisar), 3_600_000);
-const correo = iniciarCorreo();
+const correo = enviaCorreos || !produccion ? iniciarCorreo() : undefined;
+if (!correo) console.warn('AVISO: falta configurar el correo (BREVO_CLAVE o SMTP_HOST). Los mensajes quedan en espera.');
 const [[ev]] = await pool.query<any[]>('SELECT @@event_scheduler AS e') as any;
 if (ev.e !== 'ON') console.warn('AVISO: event_scheduler está apagado en MySQL; no habrá recordatorios automáticos.');
 

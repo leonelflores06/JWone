@@ -34,7 +34,7 @@ Los cambios de estructura van en un archivo nuevo de `db/migraciones`, no a mano
 
 Sin configurar nada, los correos no salen: se ven en <http://localhost:5173/correos-prueba>.
 
-- **Correo:** completá `SMTP_*` y `CORREO_DESDE` en `.env`. Los textos se editan en la tabla `correo_plantillas`.
+- **Correo:** completá `BREVO_CLAVE` (o `SMTP_*`) y `CORREO_DESDE` en `.env`. Los textos se editan en la tabla `correo_plantillas`.
 - **Google:** creá un ID de cliente OAuth "Aplicación web" en <https://console.cloud.google.com>, con `http://localhost:5173` como origen autorizado, y pegalo en `GOOGLE_CLIENT_ID`. El botón aparece solo.
 
 ## Carpetas

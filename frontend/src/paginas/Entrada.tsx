@@ -13,6 +13,7 @@ function Puerta({ t, children, pie }: { t: string; children: ReactNode; pie?: Re
     <img className="logo" src="/logo.webp" alt="JW.ORG" width="77" height="77" />
     <div className="caja vidrio"><h1>{t}</h1>{children}</div>
     {pie}
+    {publico.sinCorreo && <p className="aviso ojo chico">Todavía no se envían correos, así que las cuentas nuevas no se pueden confirmar. Falta configurarlo en el servidor.</p>}
     {publico.correosPrueba && <p className="aviso ojo chico">Modo de prueba: los correos no se envían. <Link to="/correos-prueba">Ver los correos</Link></p>}
   </main>;
 }

@@ -8,6 +8,7 @@ const ruta = join(raiz, '.env');
 
 export function cargarEntorno() {
   if (!existsSync(ruta)) {
+    if (process.env.NODE_ENV === 'production') return; // en un servidor viene en variables de entorno
     const clave = () => randomBytes(18).toString('hex');
     writeFileSync(ruta, readFileSync(join(raiz, '.env.example'), 'utf8')
       .replace('DB_ADMIN_CLAVE=', `DB_ADMIN_CLAVE=${clave()}`)

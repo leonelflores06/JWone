@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { claveApp } from './clave-app.ts';
 
 export const raiz = join(import.meta.dirname, '..');
 if (existsSync(join(raiz, '.env'))) process.loadEnvFile(join(raiz, '.env'));
@@ -13,7 +14,7 @@ function obligatoria(nombre: string) {
 
 export const produccion = e.NODE_ENV === 'production';
 export const config = {
-  puerto: Number(e.PUERTO || 3000),
+  puerto: Number(e.PUERTO || e.PORT || 3000),
   urlWeb: (e.URL_WEB || 'http://localhost:5173').replace(/\/$/, ''),
   /** Front compilado, para servir todo desde acá. Si la carpeta no existe, el back atiende solo /api. */
   carpetaWeb: resolve(raiz, e.CARPETA_WEB || '../frontend/dist'),
@@ -21,16 +22,22 @@ export const config = {
   limitePorIp: Number(e.LIMITE_POR_IP || 100),
   bd: {
     host: obligatoria('DB_HOST'), port: Number(e.DB_PUERTO || 3306), database: obligatoria('DB_NOMBRE'),
-    user: obligatoria('DB_USUARIO'), password: obligatoria('DB_CLAVE'), ssl: e.DB_SSL === 'si',
+    user: obligatoria('DB_USUARIO'), password: claveApp() ?? obligatoria('DB_CLAVE'), ssl: e.DB_SSL === 'si',
   },
   googleClientId: e.GOOGLE_CLIENT_ID || null,
   smtp: e.SMTP_HOST ? {
     host: e.SMTP_HOST, port: Number(e.SMTP_PUERTO || 587), secure: e.SMTP_PUERTO === '465',
     requireTLS: e.SMTP_PUERTO !== '465', auth: { user: e.SMTP_USUARIO || '', pass: e.SMTP_CLAVE || '' },
   } : null,
+  /** Envío por HTTPS, para los servidores que bloquean SMTP. Tiene prioridad. */
+  brevoClave: e.BREVO_CLAVE?.trim() || null,
   /** Bandeja con los correos sin enviar. Muestra enlaces de cuentas: solo para una computadora propia. */
-  correosPrueba: e.CORREOS_PRUEBA === 'si' && !e.SMTP_HOST && !produccion,
+  correosPrueba: e.CORREOS_PRUEBA === 'si' && !e.SMTP_HOST && !e.BREVO_CLAVE && !produccion,
   cuotaArchivos: Number(e.CUOTA_ARCHIVOS_MB || 2048) * 1024 * 1024,
   correoDesde: e.CORREO_DESDE || 'Congregación <no-responder@localhost>',
 };
-if (produccion && !config.smtp) throw new Error('En producción hace falta configurar SMTP_HOST');
+if (produccion && !config.urlWeb.startsWith('https://')) throw new Error('En producción URL_WEB tiene que empezar con https://: va en los enlaces de los correos');
+// Se revisa acá porque fetch mostraría la clave en su mensaje de error.
+if (config.brevoClave && !/^[\x21-\x7e]+$/.test(config.brevoClave)) throw new Error('BREVO_CLAVE tiene espacios o caracteres que no corresponden');
+/** Sin esto en producción los correos esperan en la cola: salen cuando se configure. */
+export const enviaCorreos = !!(config.brevoClave || config.smtp);

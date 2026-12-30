@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import mysql from 'mysql2/promise';
+import { claveApp } from '../src/clave-app.ts';
 import { cargarEntorno, raiz } from './entorno.ts';
 
 type Conexion = mysql.Connection;
@@ -92,7 +93,7 @@ async function triggersAuditoria(bd: Conexion, base: string) {
 
 export async function migrar(base = process.env.DB_NOMBRE!) {
   if (!/^\w+$/.test(base)) throw new Error('Nombre de base inválido');
-  const { DB_HOST, DB_PUERTO, DB_ADMIN_USUARIO, DB_ADMIN_CLAVE, DB_USUARIO, DB_CLAVE, DB_SSL } = process.env;
+  const { DB_HOST, DB_PUERTO, DB_ADMIN_USUARIO, DB_ADMIN_CLAVE, DB_USUARIO, DB_SSL } = process.env;
   const bd = await mysql.createConnection({
     host: DB_HOST, port: Number(DB_PUERTO), user: DB_ADMIN_USUARIO, password: DB_ADMIN_CLAVE,
     charset: 'utf8mb4_unicode_ci', ...(DB_SSL === 'si' ? { ssl: { rejectUnauthorized: true } } : {}),
@@ -134,7 +135,8 @@ export async function migrar(base = process.env.DB_NOMBRE!) {
 
     if (DB_USUARIO !== DB_ADMIN_USUARIO) {
       const origen = DB_HOST === '127.0.0.1' ? 'localhost' : '%';
-      await bd.query('CREATE USER IF NOT EXISTS ?@? IDENTIFIED BY ?', [DB_USUARIO, origen, DB_CLAVE]);
+      await bd.query('CREATE USER IF NOT EXISTS ?@? IDENTIFIED BY ?', [DB_USUARIO, origen, claveApp()]);
+      await bd.query('ALTER USER ?@? IDENTIFIED BY ?', [DB_USUARIO, origen, claveApp()]); // por si cambió la clave
       await bd.query(`GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE, CREATE TEMPORARY TABLES ON \`${base}\`.* TO ?@?`, [DB_USUARIO, origen]);
     }
     const [[ev]] = await bd.query<mysql.RowDataPacket[]>('SELECT @@event_scheduler e') as any;

@@ -3,7 +3,7 @@ import helmet from 'helmet';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pool } from './bd.ts';
-import { config, produccion } from './config.ts';
+import { config, enviaCorreos, produccion } from './config.ts';
 import { carpetaPrueba } from './correo.ts';
 import { conCongregacion, conSesion, contexto, ErrorApp, manejarErrores, sesion } from './http.ts';
 import { congregacion, ingreso } from './rutas/congregacion.ts';
@@ -27,7 +27,7 @@ app.use(helmet({
 const api = Router();
 api.use(express.json({ limit: '200kb' }), contexto, (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 api.get('/salud', async (_req, res) => { await pool.query('SELECT 1'); res.json({ ok: true }); });
-api.get('/publico', (_req, res) => { res.json({ googleClientId: config.googleClientId, correosPrueba: config.correosPrueba }); });
+api.get('/publico', (_req, res) => { res.json({ googleClientId: config.googleClientId, correosPrueba: config.correosPrueba, sinCorreo: produccion && !enviaCorreos }); });
 if (config.correosPrueba) {
   // Bandeja de prueba para desarrollar sin SMTP. No existe en producción.
   api.get('/correos-prueba', (_req, res) => {

@@ -4,7 +4,7 @@ import { guardar, leer } from './guardado.ts';
 
 export interface Congregacion { id: number; nombre: string; ciudad: string | null; mapa_archivo_id: number | null; rol: string; rolNombre: string; miembroId: number; personaId: number; hoy: string; permisos: string[] }
 interface Yo { usuario: any | null; congregaciones: Congregacion[] }
-interface Sesion extends Yo { publico: { googleClientId: string | null; correosPrueba: boolean }; cong: Congregacion | null; ruta: string; puede: (p: string) => boolean; refrescar: () => Promise<void>; elegir: (id: number) => void }
+interface Sesion extends Yo { publico: { googleClientId: string | null; correosPrueba: boolean; sinCorreo: boolean }; cong: Congregacion | null; ruta: string; puede: (p: string) => boolean; refrescar: () => Promise<void>; elegir: (id: number) => void }
 
 const Contexto = createContext<Sesion>(null as any);
 export const useSesion = () => useContext(Contexto);

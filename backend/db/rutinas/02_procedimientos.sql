@@ -359,6 +359,9 @@ BEGIN
   DELETE FROM sesiones WHERE vence_en < UTC_TIMESTAMP() - INTERVAL 30 DAY;
   DELETE FROM accesos WHERE creado_en < UTC_TIMESTAMP() - INTERVAL 1 YEAR;
   DELETE FROM correos_cola WHERE estado IN ('enviado','fallido') AND creado_en < UTC_TIMESTAMP() - INTERVAL 180 DAY;
+  -- Sin proveedor de correo se acumulan: pasados dos días ya no sirven y pueden llevar enlaces de acceso.
+  UPDATE correos_cola SET estado = 'fallido', datos = NULL, error = 'Venció sin enviarse'
+   WHERE estado IN ('pendiente','enviando') AND creado_en < UTC_TIMESTAMP() - INTERVAL 2 DAY;
   DELETE FROM notificaciones WHERE creado_en < UTC_TIMESTAMP() - INTERVAL 180 DAY;
   UPDATE importaciones SET estado = 'descartada'
    WHERE estado = 'previa' AND creado_en < UTC_TIMESTAMP() - INTERVAL 7 DAY;

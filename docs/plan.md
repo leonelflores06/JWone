@@ -3,34 +3,30 @@
 ## Qué falta para usarla de verdad
 
 1. **Probarla con la congregación en local** y ajustar puestos, textos y permisos.
-2. **Correo:** cuenta SMTP para confirmaciones y recordatorios. En producción es obligatorio.
+2. **Correo:** cuenta de Brevo o SMTP para confirmaciones y recordatorios.
 3. **Google:** el ID de cliente (ver README).
 4. **Hosting:** ver abajo.
 5. **Respaldos** diarios de la base, y probar que se puedan restaurar.
 6. **Privacidad:** se guardan nombres, contactos, informes y direcciones de territorios. Antes de abrirla, definir quién responde por los datos y cuánto se conservan.
 
-## Hosting
+## Publicarla
 
-Netlify sirve la web, pero la API queda siempre encendida (envía correos) y la base necesita procedimientos, triggers y eventos. Entonces:
+Una sola imagen (`Dockerfile`) compila el front y el back la entrega junto con `/api`, así todo queda en un dominio. Al arrancar aplica las migraciones; si fallan, no arranca. Sirve en Railway o en cualquier servidor con Docker, más una base MariaDB.
 
-| Parte | Dónde |
+| Variable | Valor |
 |---|---|
-| Web | Netlify, con una regla que redirige `/api/*` a la API. Así todo queda en un dominio y la sesión funciona |
-| API | Un servicio que mantenga Node encendido |
-| Base | MySQL o MariaDB con eventos y rutinas, idealmente en la misma región que la API |
+| `DB_HOST`, `DB_PUERTO`, `DB_NOMBRE` | Los de la base, por red privada |
+| `DB_ADMIN_USUARIO`, `DB_ADMIN_CLAVE` | Solo para migrar. La app corre sin esa clave |
+| `DB_USUARIO` | Usuario limitado de la app. Se crea solo; sin `DB_CLAVE`, su clave se deriva de la otra |
+| `URL_WEB` | La dirección pública, con `https://` |
+| `PROXIES_CONFIABLES` | Cuántos intermediarios hay delante. Mal puesto, los límites por IP no sirven |
+| `CUOTA_ARCHIVOS_MB` | Menos que el disco de la base |
+| `BREVO_CLAVE`, `CORREO_DESDE` | Para enviar correos. Sin eso nadie puede confirmar una cuenta nueva |
+| `GOOGLE_CLIENT_ID` | Opcional |
 
-Sobre las bases, revisado en diciembre de 2026:
+La base necesita `event_scheduler=ON`. En Railway, plan gratis: US$5 de consumo por mes, 0,5 GB de disco, y SMTP bloqueado. Si se gasta el crédito, la app se detiene hasta el mes siguiente.
 
-- **Neon no sirve:** es PostgreSQL. Habría que reescribir toda la parte SQL.
-- **PlanetScale no sirve:** [no admite procedimientos, triggers ni eventos](https://planetscale.com/docs/vitess/mysql-compatibility.md).
-- **Aiven para MySQL:** [permite encender los eventos](https://aiven.io/docs/products/mysql/reference), pero [ya no ofrece planes gratis nuevos](https://aiven.io/docs/products/mysql/concepts/mysql-free-tier).
-- **Railway:** corre [MySQL con volumen propio](https://docs.railway.com/databases/mysql) y también puede alojar la API. Los respaldos hay que resolverlos aparte.
-
-Antes de contratar, correr `npm run bd:migrar` contra una prueba del proveedor: crea todo o dice qué no permite. Suele hacer falta `log_bin_trust_function_creators=1` y `event_scheduler=ON`.
-
-Más simple todavía: `npm run build` y `npm start` en un solo servicio, sin Netlify, porque la API también sirve la web.
-
-Variables para producción: `NODE_ENV=production`, `URL_WEB` con `https`, `DB_SSL`, `PROXIES_CONFIABLES` según los intermediarios que haya, `SMTP_*`, y sin `CORREOS_PRUEBA`.
+Por qué no otros, revisado en diciembre de 2026: Cloudflare y Neon obligan a reescribir la base; [PlanetScale](https://planetscale.com/docs/vitess/mysql-compatibility.md) no admite procedimientos ni eventos; Oracle pide tarjeta. DonWeb se paga en pesos y es el paso siguiente si queda chico.
 
 ## Aplicación para celular
 
