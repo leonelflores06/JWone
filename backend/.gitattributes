@@ -1,0 +1,3 @@
+# Las migraciones se comparan byte a byte: sin esto, git en Windows les cambia los saltos de línea.
+* text=auto eol=lf
+*.xlsx binary

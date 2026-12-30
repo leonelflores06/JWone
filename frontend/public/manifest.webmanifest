@@ -1,0 +1,2 @@
+{ "name": "Mi congregación", "short_name": "Congregación", "lang": "es", "start_url": "/", "display": "standalone",
+  "background_color": "#0f3dff", "theme_color": "#0f3dff", "icons": [{ "src": "/logo.webp", "sizes": "1280x1280", "type": "image/webp" }] }
