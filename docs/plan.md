@@ -25,7 +25,7 @@ Una sola imagen (`Dockerfile`) compila el front y el back la entrega junto con `
 | `ADMINS_GENERALES` | Correos, separados por coma, de quienes administran todas las congregaciones. La cuenta tiene que existir y estar confirmada. Es la única forma de dar o sacar ese poder |
 | `GOOGLE_CLIENT_ID` | Opcional |
 
-**Publicada** en https://jwone-production.up.railway.app (Railway, región Virginia, rama `railway`: cada push se publica solo).
+**Publicada** en https://jwone-production.up.railway.app (Railway, región Virginia, rama `main`: cada push se publica solo).
 
 - App: `PROXIES_CONFIABLES=2`, comprobado mirando la IP en `accesos`. `PORT=3000`. `DB_HOST` y `DB_ADMIN_CLAVE` son referencias al servicio de la base.
 - Base: `mariadb:13.1.2`, sin dirección pública. Arranca con `docker-entrypoint.sh mariadbd --event-scheduler=ON --performance-schema=OFF --skip-name-resolve --innodb-buffer-pool-size=48M --innodb-log-file-size=32M --innodb-log-buffer-size=4M --aria-pagecache-buffer-size=8M --key-buffer-size=2M --max-connections=40 --max-allowed-packet=64M --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci`.
