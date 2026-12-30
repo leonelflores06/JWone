@@ -10,6 +10,7 @@ import { Grupos, Hermanos } from './paginas/Hermanos.tsx';
 import { Importar } from './paginas/Importar.tsx';
 import { Informes } from './paginas/Informes.tsx';
 import { Inicio } from './paginas/Inicio.tsx';
+import { Privacidad } from './paginas/Privacidad.tsx';
 import { Salidas } from './paginas/Salidas.tsx';
 import { Territorios } from './paginas/Territorios.tsx';
 import { invitacionPendiente, useSesion } from './sesion.tsx';
@@ -64,7 +65,7 @@ function Marco() {
     </dialog>
     <main className="pagina" key={cong!.id}>{!cong!.activa && <p className="aviso ojo" style={{ marginTop: '1rem' }}>Esta congregación está desactivada: sus hermanos no pueden entrar.</p>}<Contencion key={lugar.pathname}><Outlet /></Contencion></main>
     <nav ref={abajo} className="muelle vidrio deslizante" aria-label="Secciones">{principales(true)}</nav>
-    <footer className="pie"><img src="/logo.webp" alt="JW.ORG" width="62" height="62" /><p>{cong!.nombre}{cong!.ciudad ? `, ${cong!.ciudad}` : ''}</p></footer>
+    <footer className="pie"><img src="/logo.webp" alt="JW.ORG" width="62" height="62" /><p>{cong!.nombre}{cong!.ciudad ? `, ${cong!.ciudad}` : ''}<br /><Link to="/privacidad">Privacidad</Link></p></footer>
   </>;
 }
 
@@ -73,6 +74,7 @@ export function App() {
   const siPuede = (p: string, e: React.ReactNode) => (puede(p) ? e : <Navigate to="/" replace />);
   return <Routes>
     <Route path="/confirmar" element={<Confirmar />} />
+    <Route path="/privacidad" element={<Privacidad />} />
     <Route path="/nueva-clave" element={<NuevaClave />} />
     <Route path="/unirse/:codigo?" element={<Unirse />} />
     {publico.correosPrueba && <Route path="/correos-prueba" element={<CorreosPrueba />} />}

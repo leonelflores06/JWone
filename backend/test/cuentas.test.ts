@@ -130,3 +130,20 @@ test('Google fuera de Gmail no entra a una cuenta que ya existe, y los nombres n
     assert.equal((await pedir('POST', '/registro', { nombre, apellido: 'X', correo: `${unico()}@ejemplo.test`, clave: CLAVE })).estado, 400);
   }
 });
+
+test('una cuenta de Google vive sin clave, y puede agregarse una si quiere', async () => {
+  const correo = `${unico()}@gmail.com`;
+  mock.method(OAuth2Client.prototype, 'verifyIdToken', async () => ({ getPayload: () => ({ sub: unico(), email: correo, email_verified: true, given_name: 'Ana' }) }));
+  const { token } = (await pedir('POST', '/google', { credencial: 'x' })).json;
+  mock.restoreAll();
+  const u = { token };
+  assert.equal((await pedir.call(u, 'GET', '/yo')).json.usuario.tieneClave, 0);
+  for (const clave of ['', 'null', CLAVE]) assert.ok([400, 401].includes((await pedir('POST', '/entrar', { correo, clave })).estado));
+  // Registrarse encima con una clave no se queda con la cuenta.
+  await pedir('POST', '/registro', { nombre: 'Intruso', apellido: 'X', correo, clave: CLAVE });
+  assert.equal((await pedir('POST', '/entrar', { correo, clave: CLAVE })).estado, 401);
+  assert.equal((await pedir.call(u, 'PUT', '/yo/clave', { clave: 'mi primera clave' })).estado, 200);
+  assert.equal((await pedir('POST', '/entrar', { correo, clave: 'mi primera clave' })).estado, 200);
+  // Una vez que tiene clave, para cambiarla hay que saberla.
+  assert.equal((await pedir.call(u, 'PUT', '/yo/clave', { clave: 'otra más larga' })).estado, 400);
+});
