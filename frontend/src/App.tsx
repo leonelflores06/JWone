@@ -5,6 +5,7 @@ import { Ajustes, Auditoria, Avisos, Configuracion, Metricas } from './paginas/A
 import { Anuncios } from './paginas/Anuncios.tsx';
 import { Asignaciones } from './paginas/Asignaciones.tsx';
 import { Confirmar, CorreosPrueba, Crear, Entrar, NuevaClave, Olvide, Registro, SinCongregacion, Unirse } from './paginas/Entrada.tsx';
+import { Congregaciones } from './paginas/Congregaciones.tsx';
 import { Grupos, Hermanos } from './paginas/Hermanos.tsx';
 import { Importar } from './paginas/Importar.tsx';
 import { Informes } from './paginas/Informes.tsx';
@@ -36,7 +37,7 @@ class Contencion extends Component<{ children: ReactNode }, { fallo: boolean }> 
 }
 
 function Marco() {
-  const { cong, congregaciones, puede, elegir, refrescar } = useSesion();
+  const { usuario, cong, congregaciones, puede, elegir, refrescar } = useSesion();
   const menu = useRef<HTMLDialogElement>(null);
   const lugar = useLocation();
   const avisos = useDatos<any[]>('/yo/avisos');
@@ -57,11 +58,11 @@ function Marco() {
     </div>
     <dialog ref={menu} className="menu vidrio" aria-label="Menú" onClick={(e) => { if (e.target === menu.current) menu.current.close(); }}>
       <div className="fila entre"><strong>{cong!.nombre}</strong><Boton tipo="redondo" icono="cerrar" aria-label="Cerrar el menú" onClick={() => menu.current?.close()} /></div>
-      {congregaciones.length > 1 && <select aria-label="Cambiar de congregación" value={cong!.id} onChange={(e) => elegir(Number(e.target.value))}>{congregaciones.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select>}
-      <nav>{MENU.map(enlace)}{gestion.length > 0 && <h2>Gestión</h2>}{gestion.map(enlace)}<h2>Mi cuenta</h2>{enlace(['/ajustes', 'Ajustes', 'ajustes'])}</nav>
+      {congregaciones.length > 1 && <select aria-label="Cambiar de congregación" value={cong!.id} onChange={(e) => elegir(Number(e.target.value))}>{congregaciones.map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.activa ? '' : ' (desactivada)'}</option>)}</select>}
+      <nav>{usuario.adminGeneral && enlace(['/congregaciones', 'Todas las congregaciones', 'congregacion'])}{MENU.map(enlace)}{gestion.length > 0 && <h2>Gestión</h2>}{gestion.map(enlace)}<h2>Mi cuenta</h2>{enlace(['/ajustes', 'Ajustes', 'ajustes'])}</nav>
       <Boton tipo="ancho" icono="puerta" style={{ marginTop: '1rem' }} onClick={() => pedir('POST', '/salir').finally(refrescar)}>Cerrar sesión</Boton>
     </dialog>
-    <main className="pagina" key={cong!.id}><Contencion key={lugar.pathname}><Outlet /></Contencion></main>
+    <main className="pagina" key={cong!.id}>{!cong!.activa && <p className="aviso ojo" style={{ marginTop: '1rem' }}>Esta congregación está desactivada: sus hermanos no pueden entrar.</p>}<Contencion key={lugar.pathname}><Outlet /></Contencion></main>
     <nav ref={abajo} className="muelle vidrio deslizante" aria-label="Secciones">{principales(true)}</nav>
     <footer className="pie"><img src="/logo.webp" alt="JW.ORG" width="62" height="62" /><p>{cong!.nombre}{cong!.ciudad ? `, ${cong!.ciudad}` : ''}</p></footer>
   </>;
@@ -79,7 +80,8 @@ export function App() {
       <Route path="/registro" element={<Registro />} /><Route path="/olvide" element={<Olvide />} /><Route path="*" element={<Entrar />} />
     </> : <>
       <Route path="/crear" element={<Crear />} />
-      {!cong ? <Route path="*" element={invitacionPendiente() ? <Navigate to={`/unirse/${invitacionPendiente()}`} replace /> : <SinCongregacion />} /> : <Route element={<Marco />}>
+      {usuario.adminGeneral && <Route path="/congregaciones" element={<Congregaciones />} />}
+      {!cong ? <Route path="*" element={invitacionPendiente() ? <Navigate to={`/unirse/${invitacionPendiente()}`} replace /> : usuario.adminGeneral ? <Navigate to="/congregaciones" replace /> : <SinCongregacion />} /> : <Route element={<Marco />}>
         <Route path="/" element={<Inicio />} /><Route path="/asignaciones" element={<Asignaciones />} /><Route path="/informes" element={<Informes />} />
         <Route path="/territorios" element={<Territorios />} /><Route path="/salidas" element={<Salidas />} /><Route path="/grupos" element={<Grupos />} />
         <Route path="/anuncios" element={<Anuncios />} /><Route path="/avisos" element={<Avisos />} /><Route path="/ajustes" element={<Ajustes />} />

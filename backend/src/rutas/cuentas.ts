@@ -102,8 +102,13 @@ cuentas.post('/google', frenar, async (req, res) => {
     .then((t) => t.getPayload(), () => undefined);
   if (!p?.sub || !p.email || !p.email_verified) throw new ErrorApp(401, 'Google no pudo confirmar tu identidad');
   const mail = p.email.toLowerCase();
+  // Fuera de Gmail y Workspace, Google no garantiza quién controla hoy ese correo.
+  const garantizado = mail.endsWith('@gmail.com') || !!p.hd;
   const usuario = await escribir(req.ctx, async (c) => {
-    const ya = await una("SELECT u.id, u.estado FROM usuario_identidades i JOIN usuarios u ON u.id = i.usuario_id WHERE i.proveedor = 'google' AND i.sujeto = ?", [p.sub], c);
+    const ya = await una("SELECT u.id, u.estado, u.correo FROM usuario_identidades i JOIN usuarios u ON u.id = i.usuario_id WHERE i.proveedor = 'google' AND i.sujeto = ?", [p.sub], c);
+    // A una cuenta con poder sobre todo no se entra nunca con un Google dudoso, ni siquiera ya enlazado.
+    const destino = String(ya?.correo ?? mail).toLowerCase();
+    if (config.adminsGenerales.has(destino) && !(garantizado && destino === mail)) throw new ErrorApp(409, 'Entrá con tu correo y tu clave.');
     if (ya) return ya;
     let u = await una('SELECT id, estado, correo_verificado_en FROM usuarios WHERE correo = ? FOR UPDATE', [mail], c);
     if (!u) {
@@ -115,8 +120,7 @@ cuentas.post('/google', frenar, async (req, res) => {
       // Alguien pudo registrar este correo sin ser el dueño: esa clave se descarta.
       await ejecutar(c, 'UPDATE usuarios SET password_hash = NULL, correo_verificado_en = UTC_TIMESTAMP() WHERE id = ?', [u.id]);
       await ejecutar(c, 'UPDATE usuario_tokens SET usado_en = UTC_TIMESTAMP() WHERE usuario_id = ? AND usado_en IS NULL', [u.id]);
-    } else if (!mail.endsWith('@gmail.com') && !p.hd) {
-      // Fuera de Gmail y Workspace, Google no garantiza quién controla hoy ese correo.
+    } else if (!garantizado) {
       throw new ErrorApp(409, 'Ya hay una cuenta con ese correo. Entrá con tu clave.');
     }
     await ejecutar(c, "INSERT INTO usuario_identidades (usuario_id, proveedor, sujeto) VALUES (?, 'google', ?)", [u.id, p.sub]);
@@ -162,16 +166,19 @@ cuentas.get('/yo', async (req, res) => {
     `SELECT u.id, u.nombre, u.apellido, u.correo, u.telefono, u.password_hash IS NOT NULL AS tieneClave,
             COALESCE(p.modo_simple, 0) AS modo_simple, COALESCE(p.tamano_texto, 'normal') AS tamano_texto, COALESCE(p.recibir_correos, 1) AS recibir_correos
        FROM usuarios u LEFT JOIN usuario_preferencias p ON p.usuario_id = u.id WHERE u.id = ?`, [req.usuario.id]);
+  const general = req.usuario.adminGeneral;
   const congregaciones = await filas(
-    `SELECT c.id, c.nombre, c.ciudad, c.mapa_archivo_id, r.clave AS rol, r.nombre AS rolNombre, r.nivel, m.id AS miembroId, m.rol_id, p.id AS personaId, fn_hoy(c.id) AS hoy
-       FROM membresias m JOIN congregaciones c ON c.id = m.congregacion_id AND c.activa = 1 JOIN roles r ON r.id = m.rol_id
-       LEFT JOIN personas p ON p.membresia_id = m.id
-      WHERE m.usuario_id = ? AND m.estado = 'activa' ORDER BY c.nombre`, [req.usuario.id]);
+    `SELECT c.id, c.nombre, c.ciudad, c.activa, c.mapa_archivo_id, r.clave AS rol, r.nombre AS rolNombre, r.nivel, m.id AS miembroId, m.rol_id, p.id AS personaId, fn_hoy(c.id) AS hoy
+       FROM congregaciones c LEFT JOIN membresias m ON m.congregacion_id = c.id AND m.usuario_id = ? AND m.estado = 'activa'
+       LEFT JOIN roles r ON r.id = m.rol_id LEFT JOIN personas p ON p.membresia_id = m.id
+      WHERE ? OR (m.id IS NOT NULL AND c.activa = 1) ORDER BY c.nombre`, [req.usuario.id, general]);
+  const todos = general ? (await filas('SELECT clave FROM permisos')).map((p) => p.clave) : [];
   for (const c of congregaciones) {
+    if (general) { Object.assign(c, { rol: 'admin', rolNombre: 'Administrador general', nivel: 100, permisos: todos }); continue; }
     c.permisos = (await filas(`SELECT clave FROM permisos WHERE id IN (SELECT permiso_id FROM roles_permisos WHERE rol_id = ?)
       OR id IN (SELECT permiso_id FROM membresias_permisos WHERE membresia_id = ?)`, [c.rol_id, c.miembroId])).map((p) => p.clave);
   }
-  res.json({ usuario: u, congregaciones });
+  res.json({ usuario: { ...u, adminGeneral: general }, congregaciones });
 });
 
 cuentas.patch('/yo', conSesion, async (req, res) => {

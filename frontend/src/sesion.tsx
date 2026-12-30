@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useS
 import { pedir } from './api.ts';
 import { guardar, leer } from './guardado.ts';
 
-export interface Congregacion { id: number; nombre: string; ciudad: string | null; mapa_archivo_id: number | null; rol: string; rolNombre: string; miembroId: number; personaId: number; hoy: string; permisos: string[] }
+export interface Congregacion { id: number; nombre: string; ciudad: string | null; activa: number; mapa_archivo_id: number | null; rol: string; rolNombre: string; miembroId: number | null; personaId: number | null; hoy: string; permisos: string[] }
 interface Yo { usuario: any | null; congregaciones: Congregacion[] }
 interface Sesion extends Yo { publico: { googleClientId: string | null; correosPrueba: boolean; sinCorreo: boolean }; cong: Congregacion | null; ruta: string; puede: (p: string) => boolean; refrescar: () => Promise<void>; elegir: (id: number) => void }
 
@@ -30,6 +30,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   }, [yo]);
   if (error) return <div className="puerta"><div className="caja vidrio"><h1>No pudimos conectar</h1><p>{error}</p><button className="boton fuerte" onClick={arrancar}>Reintentar</button></div></div>;
   if (!yo || !publico) return <div className="puerta" role="status"><img className="logo" src="/logo.webp" alt="Cargando" /></div>;
-  const cong = yo.congregaciones.find((c) => c.id === elegida) ?? yo.congregaciones[0] ?? null;
+  // El administrador general elige en cuál entrar; los demás van directo a la suya.
+  const cong = yo.congregaciones.find((c) => c.id === elegida) ?? (yo.usuario?.adminGeneral ? null : yo.congregaciones[0]) ?? null;
   return <Contexto.Provider value={{ ...yo, publico, cong, ruta: `/c/${cong?.id}`, puede: (p) => !!cong?.permisos.includes(p), refrescar, elegir: (id) => { guardar('congregacion', String(id)); setElegida(id); } }}>{children}</Contexto.Provider>;
 }

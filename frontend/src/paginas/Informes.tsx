@@ -6,10 +6,12 @@ import { Boton, Campo, Contador, Dialogo, Estado, Opciones, Resultado, Tilde, Ti
 export const TIPOS = { publicador: 'Publicador', precursor_auxiliar: 'Precursor auxiliar', precursor_regular: 'Precursor regular' };
 
 export function Informes() {
-  const { puede } = useSesion();
-  const [vista, setVista] = useState<'mio' | 'todos'>('mio');
+  const { puede, cong } = useSesion();
+  // El administrador general puede no ser hermano de esta congregación: ahí no tiene informe propio.
+  const propio = !!cong!.personaId;
+  const [vista, setVista] = useState<'mio' | 'todos'>(propio ? 'mio' : 'todos');
   return <><Titulo t="Informes de predicación" />
-    {puede('informes.gestionar') && <Opciones nombre="Qué informes ver" valor={vista} cambiar={setVista} opciones={[['mio', 'El mío'], ['todos', 'Los de todos']]} />}
+    {propio && puede('informes.gestionar') && <Opciones nombre="Qué informes ver" valor={vista} cambiar={setVista} opciones={[['mio', 'El mío'], ['todos', 'Los de todos']]} />}
     {vista === 'mio' ? <Mio /> : <Todos />}</>;
 }
 

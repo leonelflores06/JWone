@@ -19,7 +19,7 @@ if (await una("SELECT id FROM usuarios WHERE correo = 'admin@demo.test'")) {
     const alta = async (nombre: string, apellido: string, correo: string) => (await ejecutar(c,
       'INSERT INTO usuarios (nombre, apellido, correo, password_hash, correo_verificado_en) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())', [nombre, apellido, correo, hash])).insertId;
     const admin = await alta('Andrés', 'Molina', 'admin@demo.test');
-    await c.query('CALL sp_crear_congregacion(?, ?, ?, ?, ?, @cong)', [admin, 'Demostración', 'Buenos Aires', 'America/Argentina/Buenos_Aires', -180]);
+    await c.query('CALL sp_crear_congregacion(?, ?, ?, ?, ?, 1, @cong)', [admin, 'Demostración', 'Buenos Aires', 'America/Argentina/Buenos_Aires', -180]);
     const cong = (await una('SELECT @cong AS id', [], c))!.id;
     await ejecutar(c, "INSERT INTO invitaciones (congregacion_id, codigo, max_usos, vence_en, creado_por) VALUES (?, 'DEMQ234567', 50, UTC_TIMESTAMP() + INTERVAL 30 DAY, ?)", [cong, admin]);
     for (const [n, a, correo, rol] of [['Ernesto', 'Vidal', 'anciano@demo.test', 2], ['Sergio', 'Ríos', 'siervo@demo.test', 3], ['Marta', 'Campos', 'hermana@demo.test', 5]] as const) {

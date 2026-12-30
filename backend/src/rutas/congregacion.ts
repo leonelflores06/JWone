@@ -5,7 +5,7 @@ import { ejecutar, escribir, filas, una } from '../bd.ts';
 import { enviarArchivo, guardarArchivo } from '../archivos.ts';
 import { config } from '../config.ts';
 import { encolar } from '../correo.ts';
-import { booleano, conSesion, ErrorApp, exigir, hora, id, idOpcional, limitar, noExiste, nombreSinEnlaces, opcional, permiso, subir, texto, validar } from '../http.ts';
+import { booleano, conAdminGeneral, conSesion, ErrorApp, exigir, hora, id, idOpcional, limitar, noExiste, nombreSinEnlaces, opcional, permiso, subir, texto, validar } from '../http.ts';
 import { nuevoCodigo } from '../seguridad.ts';
 import { puedeVerMaterial } from './programa.ts';
 
@@ -26,12 +26,12 @@ const dia = z.object({ dia_semana: z.number().int().min(1).max(7), hora });
 ingreso.post('/congregaciones', limitar(config.limitePorIp / 10, 60), async (req, res) => {
   const d = validar(z.object({
     nombre: nombreSinEnlaces(120), ciudad: opcional(120), zona_horaria: z.string().max(60).default('America/Argentina/Buenos_Aires'),
-    entre_semana: dia.optional(), fin_de_semana: dia.optional(),
+    entre_semana: dia.optional(), fin_de_semana: dia.optional(), unirme: z.boolean().default(true),
   }), req.body);
   let minutos: number;
   try { minutos = desfase(d.zona_horaria); } catch { throw new ErrorApp(400, 'La zona horaria no es válida'); }
   const nueva = await escribir(req.ctx, async (c) => {
-    await c.query('CALL sp_crear_congregacion(?, ?, ?, ?, ?, @nueva)', [req.usuario!.id, d.nombre, d.ciudad, d.zona_horaria, minutos]);
+    await c.query('CALL sp_crear_congregacion(?, ?, ?, ?, ?, ?, @nueva)', [req.usuario!.id, d.nombre, d.ciudad, d.zona_horaria, minutos, d.unirme || !req.usuario!.adminGeneral]);
     const { nueva } = (await una('SELECT @nueva AS nueva', [], c))!;
     for (const t of ['entre_semana', 'fin_de_semana'] as const) if (d[t]) await c.query('CALL sp_cambiar_dia_reunion(?, ?, ?, ?)', [nueva, t, d[t].dia_semana, d[t].hora]);
     return nueva;
@@ -57,6 +57,26 @@ ingreso.post('/unirse', frenar, async (req, res) => {
     return (await una('SELECT @unida AS id', [], c))!.id;
   });
   res.json({ id: cong });
+});
+
+// ---------- Administrador general ----------
+ingreso.get('/admin/congregaciones', conAdminGeneral, async (_req, res) => {
+  res.json(await filas(
+    `SELECT c.id, c.nombre, c.ciudad, c.activa, c.creado_en,
+            (SELECT COUNT(*) FROM personas p WHERE p.congregacion_id = c.id AND p.activa = 1) AS hermanos,
+            (SELECT COUNT(*) FROM membresias m WHERE m.congregacion_id = c.id AND m.estado = 'activa') AS cuentas,
+            (SELECT GROUP_CONCAT(CONCAT(u.nombre, ' ', u.apellido) ORDER BY u.nombre SEPARATOR ', ') FROM membresias m JOIN usuarios u ON u.id = m.usuario_id
+              WHERE m.congregacion_id = c.id AND m.estado = 'activa' AND m.rol_id = 1) AS administradores
+       FROM congregaciones c ORDER BY c.activa DESC, c.nombre`));
+});
+ingreso.put('/admin/congregaciones/:id/activa', conAdminGeneral, async (req, res) => {
+  const d = validar(z.object({ activa: booleano }), req.body);
+  const cong = id(req.params.id);
+  await escribir({ ...req.ctx, congregacion: cong }, async (c) => {
+    if (!await una('SELECT id FROM congregaciones WHERE id = ? FOR UPDATE', [cong], c)) throw noExiste('La congregación');
+    await ejecutar(c, 'UPDATE congregaciones SET activa = ? WHERE id = ?', [d.activa, cong]);
+  });
+  res.json({});
 });
 
 // ---------- Dentro de /c/:cong ----------
@@ -212,7 +232,7 @@ congregacion.get('/roles', permiso('roles.asignar'), async (_req, res) => {
   res.json({ roles, permisos });
 });
 
-/** Bloquea la fila del miembro y evita que la congregación se quede sin administrador. */
+/** Bloquea la fila del miembro y evita que la congregación se quede sin administrador, salvo que lo decida el general. */
 async function miembroParaCambiar(c: PoolConnection, cong: number, miembro: number, dejaDeSerAdmin: boolean) {
   const admins = await filas("SELECT id FROM membresias WHERE congregacion_id = ? AND rol_id = 1 AND estado = 'activa' FOR UPDATE", [cong], c);
   const m = await una(`SELECT m.id, m.usuario_id, r.nivel, u.nombre, u.correo FROM membresias m JOIN roles r ON r.id = m.rol_id JOIN usuarios u ON u.id = m.usuario_id
@@ -227,7 +247,7 @@ congregacion.put('/miembros/:id/rol', permiso('roles.asignar'), async (req, res)
   if (d.permisos.includes('roles.asignar')) throw new ErrorApp(400, 'Asignar roles es exclusivo del administrador');
   const cong = req.miembro!.congregacion;
   await escribir(req.ctx, async (c) => {
-    const m = await miembroParaCambiar(c, cong, id(req.params.id), d.rol !== 'admin');
+    const m = await miembroParaCambiar(c, cong, id(req.params.id), d.rol !== 'admin' && !req.usuario!.adminGeneral);
     const rol = (await una('SELECT id, nombre FROM roles WHERE clave = ?', [d.rol], c))!;
     const antes = await una('SELECT rol_id FROM membresias WHERE id = ?', [m.id], c);
     await ejecutar(c, 'UPDATE membresias SET rol_id = ? WHERE id = ?', [rol.id, m.id]);
@@ -260,7 +280,7 @@ congregacion.delete('/miembros/:id', async (req, res) => {
   const propio = id(req.params.id) === req.miembro!.id;
   if (!propio) exigir(req, 'miembros.gestionar');
   await escribir(req.ctx, async (c) => {
-    const m = await miembroParaCambiar(c, req.miembro!.congregacion, id(req.params.id), true);
+    const m = await miembroParaCambiar(c, req.miembro!.congregacion, id(req.params.id), !req.usuario!.adminGeneral);
     if (!propio && req.miembro!.rol !== 'admin' && m.nivel >= req.miembro!.nivel) throw new ErrorApp(403, 'Solo un administrador puede dar de baja a este miembro');
     await ejecutar(c, "UPDATE membresias SET estado = 'baja', rol_id = 5 WHERE id = ?", [m.id]);
     await ejecutar(c, 'DELETE FROM membresias_permisos WHERE membresia_id = ?', [m.id]);

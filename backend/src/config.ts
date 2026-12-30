@@ -34,6 +34,8 @@ export const config = {
   /** Bandeja con los correos sin enviar. Muestra enlaces de cuentas: solo para una computadora propia. */
   correosPrueba: e.CORREOS_PRUEBA === 'si' && !e.SMTP_HOST && !e.BREVO_CLAVE && !produccion,
   cuotaArchivos: Number(e.CUOTA_ARCHIVOS_MB || 2048) * 1024 * 1024,
+  /** Correos de quienes administran todas las congregaciones. Solo se define acá: ninguna pantalla puede dar este poder. */
+  adminsGenerales: new Set((e.ADMINS_GENERALES || '').toLowerCase().split(/[\s,;]+/).filter(Boolean)),
   correoDesde: e.CORREO_DESDE || 'Congregación <no-responder@localhost>',
 };
 if (produccion && !config.urlWeb.startsWith('https://')) throw new Error('En producción URL_WEB tiene que empezar con https://: va en los enlaces de los correos');

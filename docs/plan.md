@@ -22,6 +22,7 @@ Una sola imagen (`Dockerfile`) compila el front y el back la entrega junto con `
 | `PROXIES_CONFIABLES` | Cuántos intermediarios hay delante. Mal puesto, los límites por IP no sirven |
 | `CUOTA_ARCHIVOS_MB` | Menos que el disco de la base |
 | `BREVO_CLAVE`, `CORREO_DESDE` | Para enviar correos. Sin eso nadie puede confirmar una cuenta nueva |
+| `ADMINS_GENERALES` | Correos, separados por coma, de quienes administran todas las congregaciones. La cuenta tiene que existir y estar confirmada. Es la única forma de dar o sacar ese poder |
 | `GOOGLE_CLIENT_ID` | Opcional |
 
 **Publicada** en https://jwone-production.up.railway.app (Railway, región Virginia, rama `railway`: cada push se publica solo).

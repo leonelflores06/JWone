@@ -4,7 +4,7 @@ import { DIAS, momento, pedir, useAccion, useDatos } from '../api.ts';
 import { guardar } from '../guardado.ts';
 import { invitacionPendiente, useSesion } from '../sesion.tsx';
 import { BotonTema } from '../tema.tsx';
-import { Boton, Campo, Icono, Resultado } from '../ui.tsx';
+import { Boton, Campo, Icono, Resultado, Tilde } from '../ui.tsx';
 
 function Puerta({ t, children, pie }: { t: string; children: ReactNode; pie?: ReactNode }) {
   const { publico } = useSesion();
@@ -143,8 +143,8 @@ export function Unirse() {
 }
 
 export function Crear() {
-  const { refrescar, elegir } = useSesion();
-  const [d, setD] = useState({ nombre: '', ciudad: '', entre_semana: { dia_semana: 2, hora: '19:30' }, fin_de_semana: { dia_semana: 6, hora: '18:00' } });
+  const { usuario, refrescar, elegir } = useSesion();
+  const [d, setD] = useState({ unirme: !usuario.adminGeneral, nombre: '', ciudad: '', entre_semana: { dia_semana: 2, hora: '19:30' }, fin_de_semana: { dia_semana: 6, hora: '18:00' } });
   const a = useAccion();
   const ir = useNavigate();
   const dia = (k: 'entre_semana' | 'fin_de_semana', t: string, dias: number[]) => <div className="columnas">
@@ -155,7 +155,8 @@ export function Crear() {
       <Campo t="Nombre"><input required maxLength={120} value={d.nombre} onChange={(e) => setD({ ...d, nombre: e.target.value })} /></Campo>
       <Campo t="Ciudad"><input maxLength={120} value={d.ciudad} onChange={(e) => setD({ ...d, ciudad: e.target.value })} /></Campo>
       {dia('entre_semana', 'Reunión de entre semana', [1, 2, 3, 4, 5])}{dia('fin_de_semana', 'Reunión de fin de semana', [6, 7])}
-      <p className="suave chico">Vas a quedar como administrador. Todo esto se puede cambiar después.</p>
+      {usuario.adminGeneral && <Tilde v={d.unirme} cambiar={(unirme) => setD({ ...d, unirme })}>Es mi congregación<br /><span className="suave">Te suma a la lista de hermanos</span></Tilde>}
+      <p className="suave chico">{usuario.adminGeneral ? 'Después entrá en Hermanos e invitaciones para sumar a su administrador.' : 'Vas a quedar como administrador.'} Todo esto se puede cambiar después.</p>
       <Resultado a={a} /><Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Crear</Boton>
     </form><Link to="/">Volver</Link></Puerta>;
 }

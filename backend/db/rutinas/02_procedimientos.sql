@@ -112,15 +112,17 @@ END $$
 
 DROP PROCEDURE IF EXISTS sp_crear_congregacion $$
 CREATE PROCEDURE sp_crear_congregacion(IN p_usuario BIGINT UNSIGNED, IN p_nombre VARCHAR(120),
-  IN p_ciudad VARCHAR(120), IN p_zona VARCHAR(60), IN p_desfase SMALLINT, OUT p_id BIGINT UNSIGNED)
-COMMENT 'Crea la congregación lista para usar; quien la crea queda como administrador'
+  IN p_ciudad VARCHAR(120), IN p_zona VARCHAR(60), IN p_desfase SMALLINT, IN p_unirse BOOLEAN, OUT p_id BIGINT UNSIGNED)
+COMMENT 'Crea la congregación lista para usar; con p_unirse, quien la crea queda como administrador'
 BEGIN
   INSERT INTO congregaciones (nombre, ciudad, zona_horaria, desfase_utc_min, creado_por)
     VALUES (p_nombre, p_ciudad, p_zona, p_desfase, p_usuario);
   SET p_id = LAST_INSERT_ID();
-  INSERT INTO membresias (congregacion_id, usuario_id, rol_id) VALUES (p_id, p_usuario, 1);
-  INSERT INTO personas (congregacion_id, membresia_id, nombre)
-    SELECT p_id, LAST_INSERT_ID(), CONCAT(nombre, ' ', apellido) FROM usuarios WHERE id = p_usuario;
+  IF p_unirse THEN
+    INSERT INTO membresias (congregacion_id, usuario_id, rol_id) VALUES (p_id, p_usuario, 1);
+    INSERT INTO personas (congregacion_id, membresia_id, nombre)
+      SELECT p_id, LAST_INSERT_ID(), CONCAT(nombre, ' ', apellido) FROM usuarios WHERE id = p_usuario;
+  END IF;
   INSERT INTO congregacion_dias_reunion (congregacion_id, tipo, dia_semana, hora)
     VALUES (p_id, 'entre_semana', 2, '19:30:00'), (p_id, 'fin_de_semana', 6, '18:00:00');
   INSERT INTO grupos_limpieza (congregacion_id, nombre, orden)

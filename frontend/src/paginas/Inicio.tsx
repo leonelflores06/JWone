@@ -14,7 +14,7 @@ export function Inicio() {
   const archivo = useRef<HTMLInputElement>(null);
   const a = useAccion();
   const mes = sumarMeses(cong!.hoy.slice(0, 7), -1);
-  const falta = informes.datos && !informes.datos.informes.some((i: any) => i.mes === mes);
+  const falta = cong!.personaId && informes.datos && !informes.datos.informes.some((i: any) => i.mes === mes);
   const proxima = mias.datos?.reuniones.find((r: any) => r.estado === 'programada');
   const mapa = cong!.mapa_archivo_id && `/api${ruta}/archivos/${cong!.mapa_archivo_id}`;
   const subir = (f?: File) => { if (!f) return; const d = new FormData(); d.set('archivo', f); a.hacer(() => pedir('PUT', `${ruta}/mapa`, d).then(refrescar), 'Mapa actualizado'); };
@@ -31,7 +31,7 @@ export function Inicio() {
         <Boton tipo="blanco" icono="archivo" disabled={a.ocupado} onClick={() => archivo.current?.click()}>{mapa ? 'Cambiar la foto' : 'Subir la foto'}</Boton><Resultado a={a} /></div>}
     </section>}
     <nav className="accesos" aria-label="Accesos">
-      {acceso('/asignaciones', 'Asignaciones', 'programa', 'azul')}{acceso('/informes', 'Mi informe', 'informe', 'turquesa')}{acceso('/salidas', 'Salidas de predicación', 'salida', 'naranja')}
+      {acceso('/asignaciones', 'Asignaciones', 'programa', 'azul')}{acceso('/informes', cong!.personaId ? 'Mi informe' : 'Informes', 'informe', 'turquesa')}{acceso('/salidas', 'Salidas de predicación', 'salida', 'naranja')}
       {acceso('/territorios', cambios.datos?.length ? `Territorios: ${cambios.datos.length} por resolver` : 'Territorios', 'mapa', 'verde')}{acceso('/anuncios', 'Cartas y anuncios', 'anuncio', 'rosa')}{acceso('/grupos', 'Grupos de predicación', 'grupo', 'violeta extra')}
       {puede('asignaciones.importar') && acceso('/importar', 'Cargar Excel', 'excel', 'ambar extra')}{puede('miembros.gestionar') && acceso('/hermanos', 'Hermanos e invitaciones', 'persona', 'celeste extra')}
     </nav>

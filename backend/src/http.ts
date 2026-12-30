@@ -14,8 +14,8 @@ export class ErrorApp extends Error {
 }
 export const noExiste = (que = 'Eso') => new ErrorApp(404, `${que} no existe o no está disponible`);
 
-export interface Usuario { id: number; nombre: string; apellido: string; correo: string; sesionId: number }
-export interface Miembro { id: number; congregacion: number; rol: string; nivel: number; permisos: Set<string>; personaId: number | null }
+export interface Usuario { id: number; nombre: string; apellido: string; correo: string; sesionId: number; adminGeneral: boolean }
+export interface Miembro { id: number | null; congregacion: number; rol: string; nivel: number; permisos: Set<string>; personaId: number | null }
 declare global {
   namespace Express {
     interface Request { usuario?: Usuario; miembro?: Miembro; ctx: Contexto }
@@ -48,11 +48,11 @@ export async function sesion(req: Request, _res: Response, next: NextFunction) {
   }
   if (token) {
     const u = await una(
-      `SELECT s.id AS sesionId, u.id, u.nombre, u.apellido, u.correo, s.ultimo_uso_en < UTC_TIMESTAMP() - INTERVAL 10 MINUTE AS vieja
+      `SELECT s.id AS sesionId, u.id, u.nombre, u.apellido, u.correo, u.correo_verificado_en IS NOT NULL AS confirmado, s.ultimo_uso_en < UTC_TIMESTAMP() - INTERVAL 10 MINUTE AS vieja
          FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
         WHERE s.token_hash = ? AND s.revocada_en IS NULL AND s.vence_en > UTC_TIMESTAMP() AND u.estado = 'activo'`, [huella(token)]);
     if (u) {
-      req.usuario = { id: u.id, nombre: u.nombre, apellido: u.apellido, correo: u.correo, sesionId: u.sesionId };
+      req.usuario = { id: u.id, nombre: u.nombre, apellido: u.apellido, correo: u.correo, sesionId: u.sesionId, adminGeneral: !!u.confirmado && config.adminsGenerales.has(u.correo.toLowerCase()) };
       req.ctx.usuario = u.id;
       if (u.vieja) {
         await pool.query('UPDATE sesiones SET ultimo_uso_en = UTC_TIMESTAMP() WHERE id = ?', [u.sesionId]);
@@ -80,20 +80,25 @@ export function conSesion(req: Request, _res: Response, next: NextFunction) {
   next();
 }
 
-/** Carga la membresía. Quien no es miembro recibe 404: no se revela qué congregaciones existen. */
+export function conAdminGeneral(req: Request, _res: Response, next: NextFunction) {
+  if (!req.usuario?.adminGeneral) throw new ErrorApp(404, 'Esa dirección no existe');
+  next();
+}
+
+/** Carga la membresía. Quien no es miembro recibe 404: no se revela qué congregaciones existen. El administrador general entra a todas. */
 export async function conCongregacion(req: Request, _res: Response, next: NextFunction) {
   const congregacion = id(req.params.cong);
+  const general = req.usuario!.adminGeneral;
   const m = await una(
     `SELECT m.id, r.clave AS rol, r.nivel, m.rol_id, p.id AS personaId
-       FROM membresias m JOIN roles r ON r.id = m.rol_id
-       JOIN congregaciones c ON c.id = m.congregacion_id AND c.activa = 1
-       LEFT JOIN personas p ON p.membresia_id = m.id
-      WHERE m.congregacion_id = ? AND m.usuario_id = ? AND m.estado = 'activa'`, [congregacion, req.usuario!.id]);
+       FROM congregaciones c LEFT JOIN membresias m ON m.congregacion_id = c.id AND m.usuario_id = ? AND m.estado = 'activa'
+       LEFT JOIN roles r ON r.id = m.rol_id LEFT JOIN personas p ON p.membresia_id = m.id
+      WHERE c.id = ? AND (? OR (m.id IS NOT NULL AND c.activa = 1))`, [req.usuario!.id, congregacion, general]);
   if (!m) throw noExiste('La congregación');
-  const permisos = await filas(
+  const permisos = general ? await filas('SELECT clave FROM permisos') : await filas(
     `SELECT p.clave FROM permisos p WHERE p.id IN (SELECT permiso_id FROM roles_permisos WHERE rol_id = ?)
         OR p.id IN (SELECT permiso_id FROM membresias_permisos WHERE membresia_id = ?)`, [m.rol_id, m.id]);
-  req.miembro = { id: m.id, congregacion, rol: m.rol, nivel: m.nivel, personaId: m.personaId, permisos: new Set(permisos.map((p) => p.clave)) };
+  req.miembro = { id: m.id, congregacion, rol: general ? 'admin' : m.rol, nivel: general ? 100 : m.nivel, personaId: m.personaId, permisos: new Set(permisos.map((p) => p.clave)) };
   req.ctx.congregacion = congregacion;
   next();
 }
