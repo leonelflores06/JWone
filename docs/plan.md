@@ -24,6 +24,12 @@ Una sola imagen (`Dockerfile`) compila el front y el back la entrega junto con `
 | `BREVO_CLAVE`, `CORREO_DESDE` | Para enviar correos. Sin eso nadie puede confirmar una cuenta nueva |
 | `GOOGLE_CLIENT_ID` | Opcional |
 
+**Publicada** en https://jwone-production.up.railway.app (Railway, región Virginia, rama `railway`: cada push se publica solo).
+
+- App: `PROXIES_CONFIABLES=2`, comprobado mirando la IP en `accesos`. `PORT=3000`. `DB_HOST` y `DB_ADMIN_CLAVE` son referencias al servicio de la base.
+- Base: `mariadb:13.1.2`, sin dirección pública. Arranca con `docker-entrypoint.sh mariadbd --event-scheduler=ON --performance-schema=OFF --skip-name-resolve --innodb-buffer-pool-size=48M --innodb-log-file-size=32M --innodb-log-buffer-size=4M --aria-pagecache-buffer-size=8M --key-buffer-size=2M --max-connections=40 --max-allowed-packet=64M --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci`.
+- **No hay respaldos:** el plan gratis no los incluye.
+
 La base necesita `event_scheduler=ON`. En Railway, plan gratis: US$5 de consumo por mes, 0,5 GB de disco, y SMTP bloqueado. Si se gasta el crédito, la app se detiene hasta el mes siguiente.
 
 Por qué no otros, revisado en diciembre de 2026: Cloudflare y Neon obligan a reescribir la base; [PlanetScale](https://planetscale.com/docs/vitess/mysql-compatibility.md) no admite procedimientos ni eventos; Oracle pide tarjeta. DonWeb se paga en pesos y es el paso siguiente si queda chico.
