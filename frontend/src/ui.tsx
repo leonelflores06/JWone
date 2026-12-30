@@ -11,14 +11,14 @@ const TRAZOS: Record<string, string> = {
   anuncio: 'M4 10v4h3l8 4V6l-8 4zM18.5 9.5a4 4 0 0 1 0 5', excel: 'M5 4h14v16H5zM5 9h14M5 14.500h14M10 4v16', ajustes: 'M5 7h8M17 7h2M5 12h2M11 12h8M5 17h6M15 17h4M15 5v4M9 10v4M13 15v4',
   persona: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c0-3.6 3-5.5 7-5.5s7 1.900 7 5.500', historial: 'M12 7v5l3 2M4.500 9A8 8 0 1 1 4 13M4 5v4h4', grafico: 'M5 20V11M12 20V5M19 20v-6',
   sol: 'M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400', luna: 'M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z',
-  lapiz: 'M5 19l1-4L16.500 4.500l3 3L9 18zM14 7l3 3', mas: 'M12 5v14M5 12h14', izquierda: 'M14 6l-6 6 6 6', derecha: 'M10 6l6 6-6 6', puerta: 'M10 4H5v16h5M9 12h11M16 8l4 4-4 4', archivo: 'M12 15V4M8 8l4-4 4 4M5 14v6h14v-6', congregacion: 'M4 20V10l8-5 8 5v10zM10 20v-5h4v5',
+  lapiz: 'M5 19l1-4L16.500 4.500l3 3L9 18zM14 7l3 3', mas: 'M12 5v14M5 12h14', izquierda: 'M14 6l-6 6 6 6', derecha: 'M10 6l6 6-6 6', puerta: 'M10 4H5v16h5M9 12h11M16 8l4 4-4 4', bajar: 'M12 4v11M8 11l4 4 4-4M5 14v6h14v-6', archivo: 'M12 15V4M8 8l4-4 4 4M5 14v6h14v-6', congregacion: 'M4 20V10l8-5 8 5v10zM10 20v-5h4v5',
 };
 export const Icono = ({ n, clase = '' }: { n: string; clase?: string }) => <svg className={`icono ${clase}`} viewBox="0 0 24 24" aria-hidden="true"><path d={TRAZOS[n]} /></svg>;
 
 /** El logo toma los colores del tema: dorado sobre blanco o sobre negro. En chico van solo las dos letras. */
 export function Logo({ nombre = 'JWone', chico = false }: { nombre?: string; chico?: boolean }) {
   const [a, b, c, d] = chico ? CAJA_JW : CAJA, lado = (c - a) * (chico ? 1.2 : 1.36), x = (a + c - lado) / 2, y = (b + d - lado) / 2;
-  return <svg className="logo" viewBox={`${x} ${y} ${lado} ${lado}`} role="img" aria-label={nombre}><rect x={x} y={y} width={lado} height={lado} /><path d={chico ? JW : JW + ONE} /></svg>;
+  return <svg className="logo" viewBox={`${x} ${y} ${lado} ${lado}`} role="img" aria-label={nombre}><rect x={x} y={y} width={lado} height={lado} /><path pathLength={1} d={chico ? JW : JW + ONE} /></svg>;
 }
 
 export function Boton({ tipo = '', icono, children, ...r }: { tipo?: string; icono?: string } & ButtonHTMLAttributes<HTMLButtonElement>) {

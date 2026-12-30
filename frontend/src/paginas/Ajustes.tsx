@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { DIAS, horaCorta, momento, pedir, useAccion, useDatos } from '../api.ts';
+import { DIAS, diaLargo, horaCorta, momento, pedir, peso, useAccion, useDatos } from '../api.ts';
 import { useSesion } from '../sesion.tsx';
 import { ponerTema, type Preferencia, usePreferenciaTema } from '../tema.tsx';
 import { Boton, Campo, Dialogo, Estado, Opciones, Resultado, Tilde, Titulo } from '../ui.tsx';
@@ -19,7 +19,7 @@ export function Ajustes() {
   const datos = useAccion(), pref = useAccion(), cambio = useAccion();
   const sesiones = useDatos<any[]>('/yo/sesiones');
   const tema = usePreferenciaTema();
-  const poner = (x: any) => pref.hacer(() => pedir('PATCH', '/yo', x).then(refrescar));
+  const poner = (x: any) => pref.hacer(() => pedir('PATCH', '/yo', x).then(refrescar), 'Guardado');
   return <><Titulo t="Ajustes" sub={`${usuario.correo}. ${cong!.rolNombre}`} /><div className="dos">
     <section className="tarjeta"><h2>Cómo se ve la app</h2>
       <div className="campo">Tema<Opciones<Preferencia> nombre="Tema" valor={tema} cambiar={(p) => ponerTema(p)} opciones={[['claro', 'Claro'], ['oscuro', 'Oscuro'], ['automatico', 'Automático']]} /><small>Automático sigue lo que tenga tu dispositivo.</small></div><Tilde v={!!usuario.modo_simple} cambiar={(modo_simple) => poner({ modo_simple })}><strong>Modo simple</strong><br /><span className="suave">Botones grandes y pocos detalles</span></Tilde>
@@ -58,7 +58,7 @@ function EditarConfig({ e, cfg, cerrar }: { e: any; cfg: any; cerrar: (c: boolea
   const a = useAccion();
   const c = (k: string, n = false) => ({ value: d[k], onChange: (x: any) => setD({ ...d, [k]: n ? Number(x.target.value) : x.target.value }) });
   const [m, r, t] = e.que === 'dia' ? ['PUT', `dias/${e.tipo}`, 'Día de reunión'] : e.que === 'congregacion' ? ['PATCH', 'configuracion', 'Congregación'] : e.id ? ['PUT', `puestos/${e.id}`, e.nombre] : ['POST', 'puestos', 'Agregar puesto'];
-  return <Dialogo t={t} cerrar={() => cerrar(false)}><form onSubmit={async (x) => { x.preventDefault(); if (await a.hacer(() => pedir(m, `${ruta}/${r}`, d))) cerrar(true); }}>
+  return <Dialogo t={t} cerrar={() => cerrar(false)}><form onSubmit={async (x) => { x.preventDefault(); if (await a.hacer(() => pedir(m, `${ruta}/${r}`, d), 'Guardado')) cerrar(true); }}>
     {e.que === 'dia' && <div className="columnas"><Campo t="Día"><select {...c('dia_semana', true)}>{DIAS.slice(1).map((x, i) => <option key={x} value={i + 1}>{x}</option>)}</select></Campo><Campo t="Hora"><input type="time" required {...c('hora')} /></Campo></div>}
     {e.que === 'congregacion' && <><Campo t="Nombre"><input required maxLength={120} {...c('nombre')} /></Campo><Campo t="Ciudad"><input maxLength={120} {...c('ciudad')} /></Campo><Campo t="Zona horaria"><select {...c('zona_horaria')}>{[...new Set([cfg.zona_horaria, ...Intl.supportedValuesOf('timeZone')])].map((z) => <option key={z}>{z}</option>)}</select></Campo></>}
     {e.que === 'puesto' && <><Campo t="Nombre"><input required maxLength={100} {...c('nombre')} /></Campo><div className="columnas"><Campo t="Área"><select {...c('area_id', true)}>{cfg.areas.map((x: any) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></Campo><Campo t="Reunión"><select {...c('tipo_reunion')}>{Object.entries(REUNION).map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select></Campo></div>
@@ -77,13 +77,28 @@ export function Metricas() {
 }
 
 const TABLAS: Record<string, string> = { asignaciones: 'Asignaciones', reunion_partes: 'Partes del programa', reuniones: 'Reuniones', semanas: 'Semanas', limpieza_turnos: 'Limpieza', informes: 'Informes', personas: 'Hermanos', membresias: 'Roles y altas', membresias_permisos: 'Permisos', invitaciones: 'Invitaciones', territorios: 'Territorios', territorio_cambios: 'Cambios de territorio', salidas_predicacion: 'Salidas', anuncios: 'Anuncios', reunion_materiales: 'Material de sonido', archivos: 'Archivos', importaciones: 'Cargas de Excel', puestos: 'Puestos', congregaciones: 'Congregación', congregacion_dias_reunion: 'Días de reunión', grupos_limpieza: 'Grupos de limpieza', grupos_predicacion: 'Grupos de predicación' };
+const MOVIMIENTO: Record<string, [string, string]> = { subida_iniciada: ['Empezó a subir', ''], subida: ['Subió', 'bien'], subida_fallida: ['No se pudo subir', 'mal'], descarga: ['Descargó', ''], borrado: ['Borró', 'ojo'], borrado_fallido: ['No se pudo borrar de la nube', 'mal'] };
+function Movimientos() {
+  const { ruta } = useSesion();
+  const [antes, setAntes] = useState<number | null>(null);
+  const d = useDatos<any[]>(`${ruta}/archivos-movimientos${antes ? `?antes_de=${antes}` : ''}`);
+  return <section className="tarjeta"><Estado d={d} vacio="Todavía no hay movimientos de archivos."><ul className="lista">{d.datos?.map((m) => <li key={m.id}><div className="crece"><span className={`etiqueta ${MOVIMIENTO[m.movimiento]![1]}`}>{MOVIMIENTO[m.movimiento]![0]}</span> <strong>{m.nombre}</strong> <span className="suave">({peso(m.tamano)})</span>
+    <div className="chico suave">{m.usuario}, {momento(m.creado_en)}. Reunión del {diaLargo(m.reunion)}.</div></div></li>)}</ul></Estado>
+    <div className="fila">{antes && <Boton onClick={() => setAntes(null)}>Volver a lo último</Boton>}{d.datos?.length === 50 && <Boton onClick={() => setAntes(d.datos!.at(-1).id)}>Ver anteriores</Boton>}</div></section>;
+}
+
 export function Auditoria() {
+  const [ver, setVer] = useState('cambios');
+  return <><Titulo t="Historial de cambios" sub="Quién hizo qué y cuándo. No se puede modificar." />
+    <Opciones nombre="Qué ver" valor={ver} cambiar={setVer} opciones={[['cambios', 'Cambios'], ['archivos', 'Archivos de sonido']]} />{ver === 'archivos' ? <Movimientos /> : <Cambios />}</>;
+}
+function Cambios() {
   const { ruta } = useSesion();
   const [tabla, setTabla] = useState(''), [antes, setAntes] = useState<number | null>(null);
   const d = useDatos<any[]>(`${ruta}/auditoria?${new URLSearchParams({ ...(tabla && { tabla }), ...(antes && { antes_de: String(antes) }) })}`);
   const valor = (v: any) => (v === null || v === '' ? 'vacío' : String(v));
   const detalle = (a: any) => { const x = a.despues ?? a.antes; return Object.keys(x).filter((k) => !['id', 'congregacion_id', 'creado_en'].includes(k) && (a.accion !== 'cambio' ? x[k] !== null : a.antes[k] !== a.despues[k])).map((k) => <div key={k}><span className="suave">{k.replaceAll('_', ' ')}:</span> {a.accion === 'cambio' ? `${valor(a.antes[k])} → ${valor(a.despues[k])}` : valor(x[k])}</div>); };
-  return <><Titulo t="Historial de cambios" sub="Quién hizo qué y cuándo. No se puede modificar." /><section className="tarjeta"><Campo t="Mostrar"><select value={tabla} onChange={(e) => { setTabla(e.target.value); setAntes(null); }}><option value="">Todo</option>{Object.entries(TABLAS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Campo>
+  return <><section className="tarjeta"><Campo t="Mostrar"><select value={tabla} onChange={(e) => { setTabla(e.target.value); setAntes(null); }}><option value="">Todo</option>{Object.entries(TABLAS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Campo>
     <Estado d={d} vacio="No hay más cambios."><ul className="lista">{d.datos?.map((a) => <li key={a.id}><details className="crece"><summary><strong>{{ alta: 'Alta', cambio: 'Cambio', baja: 'Baja' }[a.accion as string]}</strong> en {TABLAS[a.tabla] ?? a.tabla} <span className="suave">por {a.usuario ?? (a.origen === 'app' ? 'el sistema' : a.origen === 'evento' ? 'tarea automática' : `base de datos (${a.origen})`)}, {momento(a.creado_en)}</span></summary><div className="chico" style={{ padding: '.5rem 0 0 1rem', overflowWrap: 'anywhere' }}>{detalle(a)}</div></details></li>)}</ul></Estado>
     <div className="fila">{antes && <Boton onClick={() => setAntes(null)}>Volver a lo último</Boton>}{d.datos?.length === 50 && <Boton onClick={() => setAntes(d.datos!.at(-1).id)}>Ver anteriores</Boton>}</div></section></>;
 }

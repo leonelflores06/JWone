@@ -23,6 +23,9 @@ if (ev.e !== 'ON') console.warn('AVISO: event_scheduler está apagado en MySQL; 
 // En desarrollo solo escucha en esta máquina.
 const servidor = app.listen(config.puerto, produccion ? '0.0.0.0' : '127.0.0.1', () => console.log(`API lista en http://localhost:${config.puerto}`));
 
+// Una subida grande con internet lento tarda más que los 5 minutos que da Node.
+servidor.requestTimeout = 15 * 60_000;
+
 for (const s of ['SIGINT', 'SIGTERM'] as const) process.on(s, () => {
   clearInterval(correo); clearInterval(husos);
   servidor.close(async () => { await pool.end(); process.exit(0); });

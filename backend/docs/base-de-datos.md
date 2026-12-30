@@ -20,6 +20,7 @@ erDiagram
   personas ||--o{ asignaciones : asignado
   reuniones ||--o{ reunion_partes : programa
   reuniones ||--o{ reunion_materiales : sonido
+  archivos ||--o{ archivos_movimientos : registra
   personas ||--o{ informes : entrega
   zonas ||--o{ territorios : agrupa
   territorios ||--o{ territorio_cambios : corrige
@@ -33,11 +34,13 @@ erDiagram
 - **El calendario se arma solo.** Se generan 12 semanas por adelantado con los días de `congregacion_dias_reunion`. Lo que se corrigió a mano no se pisa.
 - **Los puestos son datos.** Agregar uno o cambiar cuántos hermanos lleva se hace en la app.
 - **Los roles también.** `roles_permisos` dice qué puede cada rol; `membresias_permisos` guarda las excepciones.
-- **Archivos en la base**, en partes de 256 KB: un solo respaldo contiene todo. Si crecen mucho, solo cambia `src/archivos.ts`.
+- **Mapas y anuncios se guardan en la base**, en partes de 256 KB. El material de sonido va a un bucket privado (`src/deposito.ts`), en `material/<congregación>/<código al azar>`; la ruta de cada uno está en `archivos_movimientos`. Sin las variables `AWS_*` también va a la base.
 
 ## Trazabilidad
 
 Cada alta, cambio o baja de las tablas de negocio lo registra un trigger en `auditoria`: quién, cuándo, desde dónde, qué había y qué quedó. El usuario de la app no puede modificar ese historial. Las claves y los códigos no se copian. Hoy el historial no se borra nunca: hay que decidir cuánto tiempo conservarlo. `accesos` guarda los inicios de sesión.
+
+`archivos_movimientos` anota cada subida, descarga, borrado y fallo del material de sonido: quién, cuándo, qué archivo y de qué reunión. Tampoco se puede modificar. Una `subida_iniciada` sin `subida` ni `subida_fallida` de la misma `peticion` es una subida que se cortó.
 
 Los triggers se generan solos al migrar. Una tabla nueva se agrega a la lista `AUDITADAS` de `scripts/migrar.ts`.
 

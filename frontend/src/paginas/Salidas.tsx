@@ -32,7 +32,7 @@ function Editar({ s, cerrar }: { s: any; cerrar: (c: boolean) => void }) {
   const [d, setD] = useState({ fecha: s.fecha, hora: horaCorta(s.hora), modalidad: s.modalidad, punto_encuentro: s.punto_encuentro ?? '', conductor_id: s.conductor_id ?? null, grupo_id: s.grupo_id ?? null, territorio_id: s.territorio_id ?? null, manzanas: s.manzanas ?? '', nota: s.nota ?? '' });
   const a = useAccion();
   const c = (k: keyof typeof d) => ({ value: d[k], onChange: (e: any) => setD({ ...d, [k]: e.target.value }) });
-  return <Dialogo t={s.id ? 'Editar salida' : 'Agregar salida'} cerrar={() => cerrar(false)}><form onSubmit={async (e) => { e.preventDefault(); if (await a.hacer(() => pedir('PUT', `${ruta}/salidas${s.id ? `/${s.id}` : ''}`, d))) cerrar(true); }}>
+  return <Dialogo t={s.id ? 'Editar salida' : 'Agregar salida'} cerrar={() => cerrar(false)}><form onSubmit={async (e) => { e.preventDefault(); if (await a.hacer(() => pedir('PUT', `${ruta}/salidas${s.id ? `/${s.id}` : ''}`, d), 'Salida guardada')) cerrar(true); }}>
     <div className="columnas"><Campo t="Día"><input type="date" required {...c('fecha')} /></Campo><Campo t="Hora"><input type="time" required {...c('hora')} /></Campo></div>
     <Campo t="Punto de encuentro"><input required maxLength={200} {...c('punto_encuentro')} /></Campo>
     <Campo t="Modalidad"><select {...c('modalidad')}>{Object.entries(MODOS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Campo>
@@ -40,5 +40,5 @@ function Editar({ s, cerrar }: { s: any; cerrar: (c: boolean) => void }) {
     <Campo t="Grupo"><Elegir v={d.grupo_id} vacio="Todos" lista={cfg.datos?.grupos_predicacion.filter((g: any) => g.activo) ?? []} cambiar={(grupo_id) => setD({ ...d, grupo_id })} /></Campo>
     <div className="columnas"><Campo t="Territorio"><Elegir v={d.territorio_id} lista={(terr.datos ?? []).map((t) => ({ id: t.id, nombre: String(t.numero) }))} cambiar={(territorio_id) => setD({ ...d, territorio_id })} /></Campo><Campo t="Manzanas"><input maxLength={60} {...c('manzanas')} /></Campo></div>
     <Campo t="Nota"><input maxLength={255} {...c('nota')} /></Campo><Resultado a={a} /><Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Guardar</Boton>
-    {s.id && <Boton tipo="peligro" onClick={async () => { if (confirm('¿Quitar esta salida?') && await a.hacer(() => pedir('DELETE', `${ruta}/salidas/${s.id}`))) cerrar(true); }}>Quitar</Boton>}</form></Dialogo>;
+    {s.id && <Boton tipo="peligro" onClick={async () => { if (confirm('¿Quitar esta salida?') && await a.hacer(() => pedir('DELETE', `${ruta}/salidas/${s.id}`), 'Quitada')) cerrar(true); }}>Quitar</Boton>}</form></Dialogo>;
 }

@@ -27,7 +27,7 @@ app.use(helmet({
 const api = Router();
 api.use(express.json({ limit: '200kb' }), contexto, (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 api.get('/salud', async (_req, res) => { await pool.query('SELECT 1'); res.json({ ok: true }); });
-api.get('/publico', (_req, res) => { res.json({ googleClientId: config.googleClientId, correosPrueba: config.correosPrueba, sinCorreo: produccion && !enviaCorreos }); });
+api.get('/publico', (_req, res) => { res.json({ googleClientId: config.googleClientId, correosPrueba: config.correosPrueba, sinCorreo: produccion && !enviaCorreos, maximoMaterialMb: config.maximoMaterial / 1024 / 1024 }); });
 if (config.correosPrueba) {
   // Bandeja de prueba para desarrollar sin SMTP. No existe en producción.
   api.get('/correos-prueba', (_req, res) => {
@@ -46,6 +46,8 @@ app.use('/api', api);
 // Si el front está compilado al lado, este mismo servidor lo entrega.
 const web = config.carpetaWeb;
 if (existsSync(web)) {
+  // Los archivos de assets llevan la versión en el nombre: el celular los baja una sola vez.
+  app.use('/assets', express.static(join(web, 'assets'), { index: false, immutable: true, maxAge: '1y' }), (_req, res) => { res.status(404).end(); });
   app.use(express.static(web, { index: false }));
   app.get('/{*ruta}', (_req, res) => res.sendFile(join(web, 'index.html')));
 }

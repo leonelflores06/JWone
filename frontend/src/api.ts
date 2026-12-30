@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { festejar } from './festejo.tsx';
 
 export class ErrorApi extends Error { estado: number; codigo?: string; constructor(m: string, e: number, c?: string) { super(m); this.estado = e; this.codigo = c; } }
 
@@ -19,6 +20,23 @@ export async function pedir<T = any>(metodo: string, ruta: string, cuerpo?: unkn
   return j as T;
 }
 
+/** Sube un formulario con archivo avisando cuánto va, de 0 a 1. */
+export const subir = (ruta: string, cuerpo: FormData, avance: (n: number) => void) => new Promise<void>((ok, mal) => {
+  const x = new XMLHttpRequest();
+  x.open('POST', `/api${ruta}`);
+  x.setRequestHeader('x-jw', '1');
+  x.responseType = 'json';
+  x.upload.onprogress = (e) => { if (e.lengthComputable) avance(e.loaded / e.total); };
+  x.onload = () => {
+    if (x.status < 300) return ok();
+    if (x.response?.codigo === 'sin_sesion') window.dispatchEvent(new Event('sin-sesion'));
+    mal(new ErrorApi(x.response?.error ?? 'Algo falló. Probá de nuevo.', x.status, x.response?.codigo));
+  };
+  x.onerror = () => mal(new ErrorApi('Se cortó la conexión. Revisá internet y probá de nuevo.', 0));
+  x.send(cuerpo);
+});
+export const peso = (b: number) => (b >= 1048576 ? `${(b / 1048576).toLocaleString('es-AR', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+
 /** Trae datos y los vuelve a pedir si cambia la ruta. Con ruta null no pide nada. */
 export function useDatos<T = any>(ruta: string | null) {
   const [e, poner] = useState<{ ruta: string | null; datos?: T; error?: string }>({ ruta: null });
@@ -33,14 +51,22 @@ export function useDatos<T = any>(ruta: string | null) {
   return { datos: actual.datos, error: actual.error, recargar: useCallback(() => setVez((v) => v + 1), []) };
 }
 
-/** Ejecuta una acción mostrando ocupado, error y mensaje. Devuelve true si salió bien. */
+let enCurso = 0;
+const marcar = (n: number) => { enCurso += n; document.documentElement.toggleAttribute('data-ocupado', enCurso > 0); };
+
+/** Ejecuta una acción mostrando ocupado y error. Con `bien`, al terminar aparece la confirmación animada. Devuelve true si salió bien. */
 export function useAccion() {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const [mensaje, setMensaje] = useState('');
-  const hacer = async (tarea: () => Promise<any>, bien = '') => {
-    setOcupado(true); setError(''); setMensaje('');
-    try { const r = await tarea(); setMensaje(r?.mensaje ?? bien); return true; } catch (e) { setError((e as Error).message); return false; } finally { setOcupado(false); }
+  const hacer = async (tarea: () => Promise<any>, bien: string | { texto: string; detalle?: string } = '') => {
+    setOcupado(true); marcar(1); setError(''); setMensaje('');
+    try {
+      const r = await tarea();
+      setMensaje(r?.mensaje ?? '');
+      if (bien) festejar(typeof bien === 'string' ? { texto: bien } : { ...bien, grande: true });
+      return true;
+    } catch (e) { setError((e as Error).message); return false; } finally { setOcupado(false); marcar(-1); }
   };
   return { ocupado, error, mensaje, hacer };
 }

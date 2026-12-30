@@ -2,6 +2,8 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import multer from 'multer';
 import { randomUUID } from 'node:crypto';
+import { unlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { z } from 'zod';
 import { type Contexto, filas, pool, una } from './bd.ts';
 import { config, produccion } from './config.ts';
@@ -85,6 +87,10 @@ export function conAdminGeneral(req: Request, _res: Response, next: NextFunction
   next();
 }
 
+/** Permisos de cada rol. El material de sonido lo cargan de anciano para arriba; a otro se lo puede dar el administrador como excepción. */
+export const PERMISOS_DE_ROL = `(SELECT rp.rol_id, rp.permiso_id FROM roles_permisos rp JOIN roles r ON r.id = rp.rol_id JOIN permisos p ON p.id = rp.permiso_id
+  WHERE p.clave <> 'materiales.gestionar' OR r.nivel >= 40)`;
+
 /** Carga la membresía. Quien no es miembro recibe 404: no se revela qué congregaciones existen. El administrador general entra a todas. */
 export async function conCongregacion(req: Request, _res: Response, next: NextFunction) {
   const congregacion = id(req.params.cong);
@@ -96,7 +102,7 @@ export async function conCongregacion(req: Request, _res: Response, next: NextFu
       WHERE c.id = ? AND (? OR (m.id IS NOT NULL AND c.activa = 1))`, [req.usuario!.id, congregacion, general]);
   if (!m) throw noExiste('La congregación');
   const permisos = general ? await filas('SELECT clave FROM permisos') : await filas(
-    `SELECT p.clave FROM permisos p WHERE p.id IN (SELECT permiso_id FROM roles_permisos WHERE rol_id = ?)
+    `SELECT p.clave FROM permisos p WHERE p.id IN (SELECT permiso_id FROM ${PERMISOS_DE_ROL} rp WHERE rol_id = ?)
         OR p.id IN (SELECT permiso_id FROM membresias_permisos WHERE membresia_id = ?)`, [m.rol_id, m.id]);
   req.miembro = { id: m.id, congregacion, rol: general ? 'admin' : m.rol, nivel: general ? 100 : m.nivel, personaId: m.personaId, permisos: new Set(permisos.map((p) => p.clave)) };
   req.ctx.congregacion = congregacion;
@@ -149,6 +155,18 @@ export const limitarCorreo = () => enCadena(
 const recibir = multer({ storage: multer.memoryStorage(), limits: { fileSize: TAMANO_MAXIMO, files: 1, fields: 10, fieldSize: 20_000 } }).single('archivo');
 /** Va siempre después de revisar el permiso: el archivo se recibe en memoria. */
 export const subir = enCadena(limitar(), recibir);
+
+
+const recibirMaterial = multer({ storage: multer.diskStorage({ destination: tmpdir() }), limits: { fileSize: config.maximoMaterial, files: 1, fields: 10, fieldSize: 20_000 } }).single('archivo');
+let subiendo = 0;
+/** El material puede pesar mucho: pasa por el disco, de a pocos a la vez, y la copia se borra al terminar. */
+export const subirMaterial = enCadena(limitar(), (req, res, next) => {
+  if (res.closed) return; // ya cortó: su cierre no va a volver a avisar y el lugar quedaría tomado
+  if (subiendo >= 3) throw new ErrorApp(503, 'Hay otros archivos subiendo. Probá de nuevo en un minuto.');
+  subiendo++;
+  res.once('close', () => { subiendo--; if (req.file) void unlink(req.file.path).catch(() => {}); });
+  void recibirMaterial(req, res, (e?: any) => next(e?.code === 'LIMIT_FILE_SIZE' ? new ErrorApp(400, `El archivo supera los ${config.maximoMaterial / 1024 / 1024} MB`) : e));
+});
 
 export function manejarErrores(e: any, req: Request, res: Response, next: NextFunction) {
   if (res.headersSent) return next(e);

@@ -4,7 +4,7 @@ html { font-size: var(--letra); -webkit-text-size-adjust: 100%; background: var(
 body { margin: 0; min-height: 100dvh; font: 1rem/1.5 var(--fuente); color: var(--tinta); -webkit-tap-highlight-color: transparent; }
 /* Atrás de todo: un poco de luz y las líneas doradas (fondo.tsx). Son lo que se ve a través del vidrio. */
 body::before { content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none; background: radial-gradient(70vmax 46vmax at 12% -8%, var(--luz-1), transparent 70%), radial-gradient(60vmax 50vmax at 96% 104%, var(--luz-2), transparent 72%); }
-.fondo { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.fondo { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100lvh; pointer-events: none; }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { color: var(--titulo); line-height: 1.15; text-wrap: balance; }
 h1 { font-size: clamp(1.9rem, 1.5rem + 1.8vw, 2.7rem); font-weight: 500; letter-spacing: -.03em; }
@@ -31,7 +31,9 @@ mark { background: var(--acento-suave); color: var(--titulo); padding: .1rem .45
 .pie { text-align: center; padding: 1.5rem 1rem calc(2rem + env(safe-area-inset-bottom)); color: var(--tinta-2); font-size: .85rem; }
 .logo { display: block; flex: none; } .logo rect { fill: var(--logo-fondo); } .logo path { fill: var(--logo-letra); }
 .barra .logo { width: 2.35rem; margin: 0 .3rem 0 .1rem; border-radius: .55rem; box-shadow: 0 0 0 1px var(--linea); }
-.pie .logo { width: 4rem; margin: 0 auto .6rem; border-radius: .8rem; box-shadow: 0 0 0 1px var(--linea); }
+.logo-enlace { display: block; width: fit-content; margin: 0 auto .6rem; border-radius: .8rem; transition: transform var(--medio) var(--suave); }
+.logo-enlace:active { transform: scale(.96); }
+.pie .logo { width: 4rem; border-radius: .8rem; box-shadow: 0 0 0 1px var(--linea); }
 
 .vidrio { background: var(--vidrio); -webkit-backdrop-filter: var(--vidrio-efecto); backdrop-filter: var(--vidrio-efecto); border: 1px solid var(--vidrio-borde); box-shadow: var(--brillo), var(--sombra); }
 .barra, .muelle { -webkit-backdrop-filter: var(--vidrio-barra); backdrop-filter: var(--liquido, var(--vidrio-barra)); background: var(--vidrio-liquido); }
@@ -59,7 +61,7 @@ mark { background: var(--acento-suave); color: var(--titulo); padding: .1rem .45
 .enlaces a.activo, .muelle a.activo { color: var(--acento); }
 .muelle { position: fixed; z-index: 6; left: 50%; translate: -50% 0; bottom: max(.7rem, env(safe-area-inset-bottom)); width: min(28rem, calc(100% - .8rem)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: .3rem; border-radius: 1.7rem; }
 .muelle::before { border-radius: 1.4rem; }
-.muelle a { display: grid; justify-items: center; gap: .1rem; padding: .5rem 0 .4rem; text-decoration: none; color: var(--tinta); font-size: .62rem; font-weight: 650; letter-spacing: -.03em; border-radius: 1.4rem; transition: color var(--rapido); }
+.muelle a { display: grid; justify-items: center; gap: .1rem; padding: .5rem 0 .4rem; text-decoration: none; color: var(--tinta); font-size: .68rem; font-weight: 650; letter-spacing: -.035em; border-radius: 1.4rem; transition: color var(--rapido); }
 .muelle span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .muelle .icono { width: 1.5rem; height: 1.5rem; }
 :root[data-texto="muy_grande"] .muelle span { display: none; }
@@ -197,6 +199,30 @@ dialog.menu nav a:hover { background: color-mix(in srgb, var(--acento) 13%, tran
 dialog.menu nav a.activo { background: var(--lente); box-shadow: var(--lente-sombra); color: var(--acento); }
 dialog.menu h2 { font-size: .85rem; color: var(--tinta-2); padding: 1rem .9rem .2rem; letter-spacing: 0; }
 
+/* Confirmación (festejo.tsx) y señales de que algo está en curso */
+.festejo { position: fixed; inset: auto 0 calc(6.6rem + env(safe-area-inset-bottom)); margin: 0 auto; width: fit-content; max-width: calc(100vw - 2rem); padding: 0; border: 0; background: none; color: var(--titulo); overflow: visible; pointer-events: none; }
+.festejo > div { display: flex; align-items: center; gap: .7rem; padding: .6rem 1.2rem .6rem .7rem; border-radius: 99rem; background: color-mix(in srgb, var(--papel) 84%, transparent); -webkit-backdrop-filter: var(--vidrio-barra); backdrop-filter: var(--vidrio-barra); box-shadow: var(--brillo), var(--sombra-alta); }
+.festejo svg { width: 1.9rem; height: 1.9rem; flex: none; fill: none; stroke: var(--oro-2); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.festejo svg :is(circle, path) { stroke-dasharray: 1; }
+.festejo.grande { inset: 0; margin: auto; height: fit-content; }
+.festejo.grande > div { flex-direction: column; gap: 1rem; padding: 2rem 2.4rem 1.8rem; border-radius: 2rem; text-align: center; }
+.festejo.grande svg { width: 5.4rem; height: 5.4rem; stroke-width: 2.4; }
+.festejo.grande strong { font-size: 1.35rem; letter-spacing: -.02em; } .festejo p { color: var(--tinta-2); margin-top: .2rem; }
+.avance { height: .5rem; border-radius: 99rem; background: var(--acento-suave); overflow: hidden; } .avance i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--oro-2), var(--oro-1)); transition: width var(--rapido) linear; }
+.boton.fuerte:disabled::after { content: none; } :root[data-ocupado] .boton.fuerte:disabled::after { content: ''; width: 1.05em; height: 1.05em; border-radius: 50%; border: .15em solid currentColor; border-right-color: transparent; }
+
+/* Celular: los diálogos suben desde abajo y ocupan el ancho; los botones de una fila quedan al alcance del pulgar */
+@media (max-width: 40rem) {
+  dialog.hoja, dialog.hoja.grande { width: 100%; max-width: 100%; margin: auto 0 0; max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top)); border-radius: calc(var(--radio) + .2rem) calc(var(--radio) + .2rem) 0 0; padding: 1.2rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+  dialog.hoja.saliendo { inset: auto 0 0; }
+  dialog.menu { overscroll-behavior: contain; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  .tarjeta { padding: 1.1rem; }
+  dialog.hoja .formulario > .fila.entre:first-child { flex-wrap: nowrap; align-items: flex-start; } dialog.hoja .formulario > .fila.entre:first-child .boton { margin: -.5rem -.4rem 0 0; }
+  .tabla { margin: 0 -1.1rem; padding: 0 1.1rem; overscroll-behavior-x: contain; }
+  .lista.material > li { flex-wrap: wrap; } .lista.material .crece { flex-basis: 100%; } .lista.material a.boton { flex: 1; }
+}
+button, a, summary, label, select { touch-action: manipulation; }
+
 /* Entrada */
 .puerta { min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 1.2rem; padding: 4.5rem 1rem 1.5rem; position: relative; }
 .puerta > .caja { width: min(28rem, 100%); padding: 1.8rem; border-radius: 2rem; display: grid; gap: 1.1rem; grid-template-columns: minmax(0, 1fr); }
@@ -225,6 +251,8 @@ dialog.menu h2 { font-size: .85rem; color: var(--tinta-2); padding: 1rem .9rem .
   @keyframes desde-izquierda { from { opacity: 0; transform: translateX(-1.6rem); } }
   @keyframes hoja-entra { from { opacity: 0; transform: translateY(1.2rem) scale(.98); } }
   @keyframes hoja-sale { to { opacity: 0; transform: translateY(1.2rem) scale(.96); } }
+  @keyframes hoja-sube { from { transform: translateY(100%); } }
+  @keyframes hoja-baja { to { transform: translateY(100%); } }
   @keyframes velo { from { opacity: 0; } }
   @keyframes velo-sale { from { background: var(--velo); } }
   @keyframes latir { 50% { opacity: .45; } }
@@ -239,6 +267,19 @@ dialog.menu h2 { font-size: .85rem; color: var(--tinta-2); padding: 1rem .9rem .
   :is(.pagina, .semana, .puerta, .accesos, .lista) > :nth-child(6) { --n: 5; } :is(.pagina, .semana, .puerta, .accesos, .lista) > :nth-child(7) { --n: 6; }
   :is(.pagina, .semana, .puerta, .accesos, .lista) > :nth-child(n + 8) { --n: 7; }
 
+  @keyframes dibujar { from { stroke-dashoffset: 1; } }
+  @keyframes girar { to { transform: rotate(1turn); } }
+  @keyframes irse { to { opacity: 0; transform: translateY(.6rem) scale(.98); } }
+  @keyframes anillo { from { opacity: .55; transform: scale(.75); } to { opacity: 0; transform: scale(2.1); } }
+  @keyframes escribir { from { stroke-dashoffset: 1; fill-opacity: 0; } 65% { fill-opacity: 0; } 85%, to { stroke-dashoffset: 0; fill-opacity: 1; } }
+  .festejo > div { animation: hoja-entra var(--medio) var(--suave); } .festejo.sale > div { animation: irse .26s ease-in forwards; }
+  .festejo circle { animation: dibujar .55s .08s var(--suave) backwards; } .festejo path { animation: dibujar .4s .45s var(--suave) backwards; }
+  .festejo strong { animation: aparecer var(--medio) .3s var(--suave) backwards; } .festejo p { animation: aparecer var(--medio) .42s var(--suave) backwards; }
+  .festejo.grande > div::before { content: ''; position: absolute; top: 2rem; left: calc(50% - 2.7rem); width: 5.4rem; height: 5.4rem; border-radius: 50%; border: 1.5px solid var(--oro-2); animation: anillo 1.1s .5s ease-out both; }
+  :root[data-ocupado] .boton.fuerte:disabled::after { animation: girar .8s linear infinite; }
+  /* Al abrir la app, el logo se escribe solo */
+  .puerta[role=status] .logo path { stroke: var(--logo-letra); stroke-width: .9; stroke-dasharray: 1; animation: escribir 1.6s var(--suave) infinite alternate; }
+
   .aviso, .punto { animation: brotar var(--medio) var(--suave) backwards; }
   .semana-nav strong { display: inline-block; animation: brotar var(--medio) var(--suave) backwards; }
   .esqueleto { animation: velo .3s .15s backwards; } .esqueleto i { animation: latir 1.3s ease-in-out infinite; }
@@ -247,6 +288,7 @@ dialog.menu h2 { font-size: .85rem; color: var(--tinta-2); padding: 1rem .9rem .
 
   dialog.hoja[open] { animation: hoja-entra var(--medio) var(--suave); } dialog[open]::backdrop { animation: velo var(--medio); }
   dialog.hoja.saliendo { animation: hoja-sale var(--rapido) ease-in forwards; }
+  @media (max-width: 40rem) { dialog.hoja[open] { animation-name: hoja-sube; } dialog.hoja.saliendo { animation-name: hoja-baja; } }
   /* El menú queda siempre en la página, así que también puede animar la salida. */
   dialog.menu { transition: transform var(--medio) var(--suave), overlay var(--medio) allow-discrete, display var(--medio) allow-discrete; transform: translateX(-110%); }
   dialog.menu[open] { transform: none; } @starting-style { dialog.menu[open] { transform: translateX(-110%); } }

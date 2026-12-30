@@ -19,7 +19,7 @@ function Formulario({ mes, inicial, destino, listo }: { mes: string; inicial: an
   const [d, setD] = useState({ tipo: inicial.tipo, participo: inicial.participo === undefined || inicial.participo === null ? true : !!inicial.participo, horas: inicial.horas ?? 0, cursos_biblicos: inicial.cursos_biblicos ?? 0, comentarios: inicial.comentarios ?? '' });
   const a = useAccion();
   const precursor = d.tipo !== 'publicador';
-  return <form onSubmit={async (e) => { e.preventDefault(); if (await a.hacer(() => pedir('PUT', destino, { ...d, mes, horas: precursor ? d.horas : null }), 'Informe guardado. ¡Gracias!')) listo(); }}>
+  return <form onSubmit={async (e) => { e.preventDefault(); if (await a.hacer(() => pedir('PUT', destino, { ...d, mes, horas: precursor ? d.horas : null }), inicial.id || inicial.actualizado_en ? 'Cambios guardados' : { texto: 'Informe entregado', detalle: '¡Gracias!' })) listo(); }}>
     <Campo t="Este mes informo como"><select value={d.tipo} onChange={(e) => setD({ ...d, tipo: e.target.value })}>{Object.entries(TIPOS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Campo>
     <Tilde v={d.participo} cambiar={(participo) => setD({ ...d, participo })}><strong>Participé en la predicación este mes</strong></Tilde>
     {d.participo && <div className="columnas" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 14rem), 1fr))' }}>{precursor && <Contador t="Horas" max={744} v={d.horas} cambiar={(horas) => setD({ ...d, horas })} />}<Contador t="Cursos bíblicos" max={99} v={d.cursos_biblicos} cambiar={(cursos_biblicos) => setD({ ...d, cursos_biblicos })} /></div>}
@@ -53,7 +53,7 @@ function Todos() {
   const a = useAccion();
   const lista = d.datos ?? [];
   const entregados = lista.filter((x) => x.id), faltan = lista.filter((x) => !x.id);
-  const marcar = (filas: any[], pasado: boolean) => a.hacer(() => pedir('POST', `${ruta}/informes/transcriptos`, { ids: filas.map((x) => x.id), pasado }).then(d.recargar));
+  const marcar = (filas: any[], pasado: boolean) => a.hacer(() => pedir('POST', `${ruta}/informes/transcriptos`, { ids: filas.map((x) => x.id), pasado }).then(d.recargar), pasado ? 'Marcado como pasado' : 'Marcado como pendiente');
   return <>
     <section className="tarjeta"><div className="fila entre"><Campo t="Mes"><input type="month" value={mes} max={cong!.hoy.slice(0, 7)} onChange={(e) => e.target.value && setMes(e.target.value)} /></Campo><a className="boton" href={`/api${ruta}/informes/excel?mes=${mes}`}>Bajar Excel</a></div>
       {d.datos && <p><strong>{entregados.length} de {lista.length}</strong> entregaron. {entregados.filter((x) => !x.transcripto_en).length} por pasar.</p>}<Resultado a={a} /></section>

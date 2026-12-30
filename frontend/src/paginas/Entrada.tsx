@@ -100,7 +100,7 @@ export function Confirmar() {
   const { refrescar } = useSesion();
   const ir = useNavigate();
   const a = useAccion();
-  return <Puerta t="Confirmar mi cuenta">{token ? <form onSubmit={enviar(async () => { if (await a.hacer(() => pedir('POST', '/confirmar', { token, clave }).then(refrescar))) ir('/'); })}>
+  return <Puerta t="Confirmar mi cuenta">{token ? <form onSubmit={enviar(async () => { if (await a.hacer(() => pedir('POST', '/confirmar', { token, clave }).then(refrescar), { texto: 'Cuenta confirmada' })) ir('/'); })}>
     <Campo t="Tu clave" ayuda="La que elegiste al crear la cuenta."><input type="password" autoComplete="current-password" required value={clave} onChange={(e) => setClave(e.target.value)} /></Campo>
     <Resultado a={a} /><Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Confirmar y entrar</Boton></form> : <p>Abrí esta página desde el enlace del correo.</p>}
     <div className="fila entre"><Link to="/olvide">Olvidé mi clave</Link><Link to="/entrar">Ir a entrar</Link></div></Puerta>;
@@ -134,7 +134,7 @@ export function Unirse() {
   return <Puerta t="Unirme a una congregación">
     {datos ? <>
       <p>Vas a unirte a:</p><h2>{datos.nombre}{datos.ciudad ? `, ${datos.ciudad}` : ''}</h2><Resultado a={a} />
-      <Boton tipo="fuerte ancho" disabled={a.ocupado} onClick={async () => { if (await a.hacer(async () => { const r = await pedir('POST', '/unirse', { codigo }); await refrescar(); elegir(r.id); })) ir('/'); }}>Unirme</Boton>
+      <Boton tipo="fuerte ancho" disabled={a.ocupado} onClick={async () => { if (await a.hacer(async () => { const r = await pedir('POST', '/unirse', { codigo }); await refrescar(); elegir(r.id); }, { texto: '¡Listo, te uniste!', detalle: datos?.nombre })) ir('/'); }}>Unirme</Boton>
       <Boton onClick={() => setDatos(null)}>No es esta</Boton>
     </> : <form onSubmit={enviar(() => buscar(codigo))}>
       <Campo t="Código de invitación" ayuda="Son 10 letras y números. Te lo pasa un anciano."><input className="codigo" autoCapitalize="characters" autoComplete="off" required maxLength={14} value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} /></Campo>
@@ -152,7 +152,7 @@ export function Crear() {
     <Campo t={t}><select value={d[k].dia_semana} onChange={(e) => setD({ ...d, [k]: { ...d[k], dia_semana: Number(e.target.value) } })}>{dias.map((n) => <option key={n} value={n}>{DIAS[n]}</option>)}</select></Campo>
     <Campo t="Hora"><input type="time" required value={d[k].hora} onChange={(e) => setD({ ...d, [k]: { ...d[k], hora: e.target.value } })} /></Campo></div>;
   return <Puerta t="Crear una congregación">
-    <form onSubmit={enviar(async () => { if (await a.hacer(async () => { const r = await pedir('POST', '/congregaciones', { ...d, zona_horaria: Intl.DateTimeFormat().resolvedOptions().timeZone }); await refrescar(); elegir(r.id); })) ir('/'); })}>
+    <form onSubmit={enviar(async () => { if (await a.hacer(async () => { const r = await pedir('POST', '/congregaciones', { ...d, zona_horaria: Intl.DateTimeFormat().resolvedOptions().timeZone }); await refrescar(); elegir(r.id); }, { texto: 'Congregación creada' })) ir('/'); })}>
       <Campo t="Nombre"><input required maxLength={120} value={d.nombre} onChange={(e) => setD({ ...d, nombre: e.target.value })} /></Campo>
       <Campo t="Ciudad"><input maxLength={120} value={d.ciudad} onChange={(e) => setD({ ...d, ciudad: e.target.value })} /></Campo>
       {dia('entre_semana', 'Reunión de entre semana', [1, 2, 3, 4, 5])}{dia('fin_de_semana', 'Reunión de fin de semana', [6, 7])}

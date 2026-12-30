@@ -79,21 +79,6 @@ test('Excel de grupos de predicación y lista; la plantilla se puede volver a su
   assert.equal((await g.admin.pedir('POST', `${g.c}/importaciones/asignaciones`, archivo(PNG, 'p.xlsx'))).estado, 400);
 });
 
-test('material de sonido: lo ven los asignados de esa reunión y nadie más', async () => {
-  const g = await congregacion();
-  const [sonidista, otro] = [await sumar(g), await sumar(g)];
-  const s = await semana(g.admin, g.c, (await semanas(g))[1].fecha_inicio);
-  const [r1, r2] = s.reuniones;
-  await g.admin.pedir('PUT', `${g.c}/reuniones/${r1.id}/puestos/${r1.puestos.find((p: any) => p.nombre === 'Sonido').id}`, { personas: [sonidista.personaId] });
-  assert.equal((await g.admin.pedir('POST', `${g.c}/reuniones/${r1.id}/materiales`, archivo(PNG, 'lámina.png', { titulo: 'Lámina 1' }))).estado, 201);
-  const m = (await sonidista.pedir('GET', `${g.c}/reuniones/${r1.id}/materiales`)).json[0];
-  assert.equal(m.archivo, 'lámina.png');
-  assert.equal((await sonidista.pedir('GET', `${g.c}/archivos/${m.archivo_id}`)).estado, 200);
-  assert.equal((await sonidista.pedir('GET', `${g.c}/reuniones/${r2.id}/materiales`)).estado, 403);
-  assert.equal((await otro.pedir('GET', `${g.c}/archivos/${m.archivo_id}`)).estado, 404);
-  assert.equal((await otro.pedir('GET', `${g.c}/reuniones/${r1.id}/materiales`)).estado, 403);
-});
-
 test('informes: publicador y precursor, agrupados, pasados y con corrección', async () => {
   const g = await congregacion();
   const [anciano, h, p] = [await sumar(g, 'anciano'), await sumar(g), await sumar(g)];

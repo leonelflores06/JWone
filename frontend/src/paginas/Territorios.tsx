@@ -15,12 +15,12 @@ export function Territorios() {
   const [editar, setEditar] = useState<any>(null);
   const a = useAccion(), envio = useAccion();
   const [d, setD] = useState({ territorio_id: '', tipo: 'corregir', direccion: '', detalle: '' });
-  const resolver = (id: number, e: EstadoCambio) => a.hacer(() => pedir('PUT', `${ruta}/territorio-cambios/${id}`, { estado: e }).then(() => { cambios.recargar(); t.recargar(); }));
+  const resolver = (id: number, e: EstadoCambio) => a.hacer(() => pedir('PUT', `${ruta}/territorio-cambios/${id}`, { estado: e }).then(() => { cambios.recargar(); t.recargar(); }), 'Listo');
   const zonas = Object.groupBy(t.datos ?? [], (x) => x.zona ?? 'Sin zona');
   return <><Titulo t="Territorios">{gestiona && <Boton tipo="blanco extra" icono="mas" onClick={() => setEditar({ nuevo: true })}>Cargar territorios</Boton>}</Titulo>
     <div className="dos">
       <section className="tarjeta"><h2>Avisar un cambio</h2><Estado d={t} vacio={gestiona ? 'Primero cargá los números de territorio.' : 'Todavía no hay territorios cargados.'}>
-        <form onSubmit={async (e) => { e.preventDefault(); if (await envio.hacer(() => pedir('POST', `${ruta}/territorio-cambios`, { ...d, territorio_id: Number(d.territorio_id) }), 'Enviado. ¡Gracias por avisar!')) { setD({ ...d, direccion: '', detalle: '' }); cambios.recargar(); t.recargar(); } }}>
+        <form onSubmit={async (e) => { e.preventDefault(); if (await envio.hacer(() => pedir('POST', `${ruta}/territorio-cambios`, { ...d, territorio_id: Number(d.territorio_id) }), { texto: 'Enviado', detalle: '¡Gracias por avisar!' })) { setD({ ...d, direccion: '', detalle: '' }); cambios.recargar(); t.recargar(); } }}>
           <Campo t="Territorio"><select required value={d.territorio_id} onChange={(e) => setD({ ...d, territorio_id: e.target.value })}><option value="">Elegí el número</option>{t.datos?.map((x) => <option key={x.id} value={x.id}>{x.numero}{x.nombre ? `, ${x.nombre}` : ''}{x.zona ? ` (${x.zona})` : ''}</option>)}</select></Campo>
           <Campo t="Qué hay que hacer"><select value={d.tipo} onChange={(e) => setD({ ...d, tipo: e.target.value })}>{Object.entries(TIPOS).map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select></Campo>
           <Campo t="Dirección"><input required maxLength={200} placeholder="Calle y número" value={d.direccion} onChange={(e) => setD({ ...d, direccion: e.target.value })} /></Campo>
@@ -42,7 +42,7 @@ function Editar({ x, cerrar }: { x: any; cerrar: (c: boolean) => void }) {
   const a = useAccion();
   const [d, setD] = useState(x.nuevo ? { desde: '1', hasta: '140', zona: '' } : { nombre: x.nombre ?? '', zona: x.zona ?? '' } as any);
   const c = (k: string) => ({ value: d[k], onChange: (e: any) => setD({ ...d, [k]: e.target.value }) });
-  const mandar = (m: string, r: string, b: any) => a.hacer(() => pedir(m, `${ruta}/territorios${r}`, b)).then((ok) => ok && cerrar(true));
+  const mandar = (m: string, r: string, b: any) => a.hacer(() => pedir(m, `${ruta}/territorios${r}`, b), 'Guardado').then((ok) => ok && cerrar(true));
   return <Dialogo t={x.nuevo ? 'Cargar territorios' : `Territorio ${x.numero}`} cerrar={() => cerrar(false)}><form onSubmit={(e) => { e.preventDefault(); if (x.nuevo) mandar('POST', '', { desde: Number(d.desde), hasta: Number(d.hasta), zona: d.zona }); else mandar('PUT', `/${x.id}`, { ...d, activo: true }); }}>
     {x.nuevo ? <><p className="suave">Se crean todos los números del rango. Hacelo una vez por zona; los que ya existen no se repiten.</p><div className="columnas"><Campo t="Desde el"><input type="number" min={1} required {...c('desde')} /></Campo><Campo t="Hasta el"><input type="number" min={1} required {...c('hasta')} /></Campo></div></> : <Campo t="Nombre o referencia"><input maxLength={120} {...c('nombre')} /></Campo>}
     <Campo t="Zona"><input maxLength={80} {...c('zona')} /></Campo><Resultado a={a} /><Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Guardar</Boton>

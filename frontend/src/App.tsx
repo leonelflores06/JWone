@@ -1,22 +1,21 @@
-import { Component, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Component, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router';
 import { pedir, useDatos } from './api.ts';
-import { Ajustes, Auditoria, Avisos, Configuracion, Metricas } from './paginas/Ajustes.tsx';
-import { Anuncios } from './paginas/Anuncios.tsx';
 import { Asignaciones } from './paginas/Asignaciones.tsx';
-import { Confirmar, CorreosPrueba, Crear, Entrar, NuevaClave, Olvide, Registro, SinCongregacion, Unirse } from './paginas/Entrada.tsx';
-import { Congregaciones } from './paginas/Congregaciones.tsx';
-import { Grupos, Hermanos } from './paginas/Hermanos.tsx';
-import { Importar } from './paginas/Importar.tsx';
-import { Informes } from './paginas/Informes.tsx';
 import { Inicio } from './paginas/Inicio.tsx';
-import { Privacidad } from './paginas/Privacidad.tsx';
-import { Salidas } from './paginas/Salidas.tsx';
-import { Territorios } from './paginas/Territorios.tsx';
 import { useLiquido } from './liquido.ts';
 import { invitacionPendiente, useSesion } from './sesion.tsx';
 import { BotonTema } from './tema.tsx';
 import { Boton, Icono, Logo, useIndicador } from './ui.tsx';
+
+/** El resto de las pantallas se baja recién al abrirla: la app arranca más rápido en el celular. */
+const parte = <M, K extends keyof M>(traer: () => Promise<M>, cual: K) => lazy(() => traer().then((m) => ({ default: m[cual] as React.ComponentType })));
+const ajustes = () => import('./paginas/Ajustes.tsx'), entrada = () => import('./paginas/Entrada.tsx'), hermanos = () => import('./paginas/Hermanos.tsx');
+const Ajustes = parte(ajustes, 'Ajustes'), Auditoria = parte(ajustes, 'Auditoria'), Avisos = parte(ajustes, 'Avisos'), Configuracion = parte(ajustes, 'Configuracion'), Metricas = parte(ajustes, 'Metricas');
+const Confirmar = parte(entrada, 'Confirmar'), CorreosPrueba = parte(entrada, 'CorreosPrueba'), Crear = parte(entrada, 'Crear'), Entrar = parte(entrada, 'Entrar'), NuevaClave = parte(entrada, 'NuevaClave'), Olvide = parte(entrada, 'Olvide'), Registro = parte(entrada, 'Registro'), SinCongregacion = parte(entrada, 'SinCongregacion'), Unirse = parte(entrada, 'Unirse');
+const Grupos = parte(hermanos, 'Grupos'), Hermanos = parte(hermanos, 'Hermanos');
+const Anuncios = parte(() => import('./paginas/Anuncios.tsx'), 'Anuncios'), Congregaciones = parte(() => import('./paginas/Congregaciones.tsx'), 'Congregaciones'), Importar = parte(() => import('./paginas/Importar.tsx'), 'Importar');
+const Informes = parte(() => import('./paginas/Informes.tsx'), 'Informes'), Privacidad = parte(() => import('./paginas/Privacidad.tsx'), 'Privacidad'), Salidas = parte(() => import('./paginas/Salidas.tsx'), 'Salidas'), Territorios = parte(() => import('./paginas/Territorios.tsx'), 'Territorios');
 
 const MENU: [string, string, string, string?][] = [
   ['/', 'Inicio', 'inicio'], ['/asignaciones', 'Asignaciones', 'programa'], ['/informes', 'Informes', 'informe'], ['/territorios', 'Territorios', 'mapa'],
@@ -67,16 +66,16 @@ function Marco() {
       <nav>{usuario.adminGeneral && enlace(['/congregaciones', 'Todas las congregaciones', 'congregacion'])}{MENU.map(enlace)}{gestion.length > 0 && <h2>Gestión</h2>}{gestion.map(enlace)}<h2>Mi cuenta</h2>{enlace(['/ajustes', 'Ajustes', 'ajustes'])}</nav>
       <Boton tipo="ancho" icono="puerta" style={{ marginTop: '1rem' }} onClick={() => pedir('POST', '/salir').finally(refrescar)}>Cerrar sesión</Boton>
     </dialog>
-    <main className="pagina" key={cong!.id}>{!cong!.activa && <p className="aviso ojo" style={{ marginTop: '1rem' }}>Esta congregación está desactivada: sus hermanos no pueden entrar.</p>}<Contencion key={lugar.pathname}><Outlet /></Contencion></main>
+    <main className="pagina" key={cong!.id}>{!cong!.activa && <p className="aviso ojo" style={{ marginTop: '1rem' }}>Esta congregación está desactivada: sus hermanos no pueden entrar.</p>}<Contencion key={lugar.pathname}><Suspense fallback={<p role="status" className="suave" style={{ paddingTop: '2rem' }}>Cargando…</p>}><Outlet /></Suspense></Contencion></main>
     <nav ref={abajo} className="muelle vidrio deslizante" aria-label="Secciones">{principales(true)}</nav>
-    <footer className="pie"><Logo /><p>{cong!.nombre}{cong!.ciudad ? `, ${cong!.ciudad}` : ''}<br /><Link to="/privacidad">Privacidad</Link></p></footer>
+    <footer className="pie"><a className="logo-enlace" href="https://www.jw.org/es/" target="_blank" rel="noreferrer"><Logo nombre="Ir a jw.org (se abre en otra pestaña)" /></a><p>{cong!.nombre}{cong!.ciudad ? `, ${cong!.ciudad}` : ''}<br /><Link to="/privacidad">Privacidad</Link></p></footer>
   </>;
 }
 
 export function App() {
   const { usuario, cong, publico, puede } = useSesion();
   const siPuede = (p: string, e: React.ReactNode) => (puede(p) ? e : <Navigate to="/" replace />);
-  return <Routes>
+  return <Suspense fallback={<div className="puerta" role="status"><Logo nombre="Cargando" /></div>}><Routes>
     <Route path="/confirmar" element={<Confirmar />} />
     <Route path="/privacidad" element={<Privacidad />} />
     <Route path="/nueva-clave" element={<NuevaClave />} />
@@ -96,5 +95,5 @@ export function App() {
         <Route path="/auditoria" element={siPuede('auditoria.ver', <Auditoria />)} /><Route path="*" element={<Navigate to="/" replace />} />
       </Route>}
     </>}
-  </Routes>;
+  </Routes></Suspense>;
 }

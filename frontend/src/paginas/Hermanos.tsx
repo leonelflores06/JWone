@@ -24,7 +24,7 @@ export function EditarGrupo({ tipo, g, personas, cerrar }: { tipo: 'predicacion'
   const { ruta } = useSesion();
   const [d, setD] = useState({ nombre: g.nombre ?? '', orden: g.orden ?? 1, activo: g.activo === undefined ? true : !!g.activo, encargado_id: g.encargado_id ?? null, auxiliar_id: g.auxiliar_id ?? null });
   const a = useAccion();
-  return <Dialogo t={g.id ? g.nombre : 'Agregar grupo'} cerrar={() => cerrar(false)}><form onSubmit={async (e) => { e.preventDefault(); if (await a.hacer(() => pedir('PUT', `${ruta}/grupos/${tipo}${g.id ? `/${g.id}` : ''}`, d))) cerrar(true); }}>
+  return <Dialogo t={g.id ? g.nombre : 'Agregar grupo'} cerrar={() => cerrar(false)}><form onSubmit={async (e) => { e.preventDefault(); if (await a.hacer(() => pedir('PUT', `${ruta}/grupos/${tipo}${g.id ? `/${g.id}` : ''}`, d), 'Grupo guardado')) cerrar(true); }}>
     <div className="columnas"><Campo t="Nombre"><input required maxLength={80} value={d.nombre} onChange={(e) => setD({ ...d, nombre: e.target.value })} /></Campo><Campo t="Orden"><input type="number" min={0} max={999} value={d.orden} onChange={(e) => setD({ ...d, orden: Number(e.target.value) })} /></Campo></div>
     {personas && <><Campo t="Encargado"><Elegir v={d.encargado_id} lista={personas} cambiar={(encargado_id) => setD({ ...d, encargado_id })} /></Campo><Campo t="Auxiliar"><Elegir v={d.auxiliar_id} lista={personas} cambiar={(auxiliar_id) => setD({ ...d, auxiliar_id })} /></Campo></>}
     <Tilde v={d.activo} cambiar={(activo) => setD({ ...d, activo })}>En uso</Tilde><Resultado a={a} /><Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Guardar</Boton></form></Dialogo>;
@@ -55,7 +55,7 @@ function EditarPersona({ x, cfg, todos, admin, cerrar }: { x: any; cfg: any; tod
   const [union, setUnion] = useState<number | null>(null);
   const [simple, setSimple] = useState(!!x.modo_simple);
   const a = useAccion();
-  const listo = async (f: () => Promise<any>) => { if (await a.hacer(f)) { refrescar(); cerrar(true); } };
+  const listo = async (f: () => Promise<any>) => { if (await a.hacer(f, 'Listo')) { refrescar(); cerrar(true); } };
   return <Dialogo t={x.id ? x.nombre : 'Agregar hermano'} cerrar={() => cerrar(false)}>
     {x.correo && <p className="suave">{x.correo}{x.telefono ? `, ${x.telefono}` : ''}<br />Último acceso: {x.ultimo_acceso_en ? momento(x.ultimo_acceso_en) : 'nunca'}</p>}
     <form onSubmit={(e) => { e.preventDefault(); listo(async () => { await pedir(x.id ? 'PUT' : 'POST', `${ruta}/personas${x.id ? `/${x.id}` : ''}`, d); if (x.rol && simple !== !!x.modo_simple) await pedir('PUT', `${ruta}/miembros/${x.membresia_id}/modo-simple`, { activo: simple }); }); }}>
@@ -95,5 +95,5 @@ function Invitaciones() {
     <Campo t="Vence en"><select value={f.dias} onChange={(e) => setF({ ...f, dias: Number(e.target.value) })}><option value={1}>1 día</option><option value={7}>7 días</option><option value={30}>30 días</option></select></Campo>
     <Resultado a={a} /><Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Crear invitación</Boton></form><p className="chico suave">Todos entran con el rol Hermano. El administrador puede cambiarlo después.</p></section>
     <section className="tarjeta"><h2>Invitaciones activas</h2><Estado d={d} vacio="No hay invitaciones activas."><ul className="lista">{d.datos?.map((i) => <li key={i.id} style={{ flexWrap: 'wrap' }}><div className="crece"><span className="codigo">{i.codigo}</span><div className="chico suave">{i.correo ?? `${i.usos} de ${i.max_usos} usos`}. Vence {momento(i.vence_en)}</div></div>
-      <Boton onClick={() => copiar(i.codigo)}>{copiado === i.codigo ? 'Copiado' : 'Copiar enlace'}</Boton><Boton tipo="peligro" onClick={() => confirm('¿Anular esta invitación?') && a.hacer(() => pedir('DELETE', `${ruta}/invitaciones/${i.id}`).then(d.recargar))}>Anular</Boton></li>)}</ul></Estado></section></div>;
+      <Boton onClick={() => copiar(i.codigo)}>{copiado === i.codigo ? 'Copiado' : 'Copiar enlace'}</Boton><Boton tipo="peligro" onClick={() => confirm('¿Anular esta invitación?') && a.hacer(() => pedir('DELETE', `${ruta}/invitaciones/${i.id}`).then(d.recargar), 'Invitación anulada')}>Anular</Boton></li>)}</ul></Estado></section></div>;
 }

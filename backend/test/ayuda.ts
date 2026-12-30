@@ -13,6 +13,7 @@ const { cifrarClave } = await import('../src/seguridad.ts');
 
 let servidor: Server, base = '';
 before(async () => { await new Promise<void>((ok) => { servidor = app.listen(0, '127.0.0.1', () => ok()); }); base = `http://127.0.0.1:${(servidor.address() as any).port}/api`; });
+export const direccion = () => base;
 after(async () => { servidor.closeAllConnections(); servidor.close(); await bd.pool.end(); });
 
 export const CLAVE = 'una clave larga';

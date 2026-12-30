@@ -2,8 +2,8 @@ import { Router } from 'express';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { ejecutar, escribir, type Fila, filas, una } from '../bd.ts';
-import { guardarArchivo } from '../archivos.ts';
-import { ErrorApp, exigir, fecha, hora, id, idOpcional, noExiste, opcional, permiso, subir, texto, validar } from '../http.ts';
+import { prepararMaterial, quitarMaterial } from '../archivos.ts';
+import { ErrorApp, exigir, fecha, hora, id, idOpcional, noExiste, opcional, permiso, subirMaterial, texto, validar } from '../http.ts';
 import { deLaCongregacion } from './congregacion.ts';
 
 export const programa = Router();
@@ -135,43 +135,53 @@ programa.put('/reuniones/:id/puestos/:puesto', async (req, res) => {
 programa.get('/mis-asignaciones', async (req, res) => {
   const { congregacion: cong, personaId } = req.miembro!;
   const [reuniones, salidas] = await Promise.all([
-    filas(`SELECT a.id, r.id AS reunion_id, r.fecha, r.hora, r.estado, pu.nombre AS puesto, pu.area_id, rp.titulo, a.lugar
+    filas(`SELECT a.id, r.id AS reunion_id, r.fecha, r.hora, r.estado, pu.nombre AS puesto, pu.area_id, rp.titulo, a.lugar,
+            (SELECT COUNT(*) FROM reunion_materiales m WHERE m.reunion_id = r.id AND m.activo = 1) AS materiales
        FROM asignaciones a JOIN reuniones r ON r.id = a.reunion_id JOIN puestos pu ON pu.id = a.puesto_id
        LEFT JOIN reunion_partes rp ON rp.reunion_id = r.id AND rp.puesto_id = pu.id
       WHERE a.persona_id = ? AND r.fecha >= fn_lunes(fn_hoy(?)) ORDER BY r.fecha, r.hora, pu.orden`, [personaId, cong]),
     filas(`SELECT id, fecha, hora, punto_encuentro FROM salidas_predicacion WHERE conductor_id = ? AND activa = 1 AND fecha >= fn_lunes(fn_hoy(?)) ORDER BY fecha, hora`, [personaId, cong]),
   ]);
-  res.json({ reuniones, salidas });
+  res.json({ reuniones: reuniones.map((r) => ({ ...r, materiales: recibeMaterial(r.area_id, r.puesto) ? r.materiales : null })), salidas });
 });
 
 // ---------- Material para sonido ----------
+/** Solo quien maneja el sonido y la computadora; microfonistas y plataforma, no. Los puestos se pueden renombrar o sumar. */
+const recibeMaterial = (area: number, puesto: string) => area === 1 && /sonido|audio|v[ií]deo|consola|computadora|multimedia|\bpc\b/i.test(puesto);
+
+/** Lo ven quienes lo cargan y el hermano asignado al sonido de esa reunión. */
 export async function puedeVerMaterial(req: Request, reunionId: number) {
   const m = req.miembro!;
-  if (m.permisos.has('materiales.gestionar') || m.permisos.has('asignaciones.sonido')) return true;
-  return !!await una(`SELECT 1 FROM asignaciones a JOIN puestos p ON p.id = a.puesto_id
-    WHERE a.reunion_id = ? AND a.persona_id = ? AND a.congregacion_id = ? AND p.area_id = 1 LIMIT 1`, [reunionId, m.personaId, m.congregacion]);
+  if (m.permisos.has('materiales.gestionar')) return true;
+  return (await filas(`SELECT p.area_id, p.nombre FROM asignaciones a JOIN puestos p ON p.id = a.puesto_id
+    WHERE a.reunion_id = ? AND a.persona_id = ? AND a.congregacion_id = ?`, [reunionId, m.personaId, m.congregacion])).some((p) => recibeMaterial(p.area_id, p.nombre));
 }
 
 programa.get('/reuniones/:id/materiales', async (req, res) => {
   const r = await reunion(req);
-  if (!await puedeVerMaterial(req, r.id)) throw new ErrorApp(403, 'El material es para los hermanos de sonido de esta reunión');
+  if (!await puedeVerMaterial(req, r.id)) throw new ErrorApp(403, 'El material es para el hermano de sonido de esta reunión');
   res.json(await filas(`SELECT m.id, m.titulo, m.nota, m.archivo_id, a.nombre AS archivo, a.tamano, m.creado_en, CONCAT(u.nombre, ' ', u.apellido) AS autor
     FROM reunion_materiales m LEFT JOIN archivos a ON a.id = m.archivo_id JOIN usuarios u ON u.id = m.creado_por
     WHERE m.reunion_id = ? AND m.activo = 1 ORDER BY m.id`, [r.id]));
 });
-programa.post('/reuniones/:id/materiales', permiso('materiales.gestionar'), subir, async (req, res) => {
+programa.post('/reuniones/:id/materiales', permiso('materiales.gestionar'), subirMaterial, async (req, res) => {
   const r = await reunion(req);
-  const d = validar(z.object({ titulo: texto(160), nota: opcional(5000) }), req.body);
+  const d = validar(z.object({ titulo: opcional(160), nota: opcional(5000) }), req.body);
   if (!req.file && !d.nota) throw new ErrorApp(400, 'Escribí una anotación o elegí un archivo');
+  const m = req.file ? await prepararMaterial(req, r.id, req.file) : null;
   await escribir(req.ctx, async (c) => {
-    const archivo = req.file ? await guardarArchivo(c, req.miembro!.congregacion, req.usuario!.id, 'material', req.file) : null;
-    await ejecutar(c, 'INSERT INTO reunion_materiales (reunion_id, titulo, nota, archivo_id, creado_por) VALUES (?, ?, ?, ?, ?)', [r.id, d.titulo, d.nota, archivo, req.usuario!.id]);
-  });
+    const archivo = m ? await m.anotar(c) : null;
+    await ejecutar(c, 'INSERT INTO reunion_materiales (reunion_id, titulo, nota, archivo_id, creado_por) VALUES (?, ?, ?, ?, ?)', [r.id, d.titulo ?? m?.nombre.slice(0, 160) ?? 'Anotación', d.nota, archivo, req.usuario!.id]);
+  }).catch(async (e) => { await m?.descartar(); throw e; });
   res.status(201).json({});
 });
 programa.delete('/materiales/:id', permiso('materiales.gestionar'), async (req, res) => {
-  const r = await escribir(req.ctx, (c) => ejecutar(c, `UPDATE reunion_materiales m JOIN reuniones r ON r.id = m.reunion_id SET m.activo = 0
-    WHERE m.id = ? AND r.congregacion_id = ?`, [id(req.params.id), req.miembro!.congregacion]));
-  if (!r.affectedRows) throw noExiste('El material');
+  const borrar = await escribir(req.ctx, async (c) => {
+    const m = await una('SELECT m.id, m.archivo_id, m.reunion_id FROM reunion_materiales m JOIN reuniones r ON r.id = m.reunion_id WHERE m.id = ? AND r.congregacion_id = ? AND m.activo = 1 FOR UPDATE', [id(req.params.id), req.miembro!.congregacion], c);
+    if (!m) throw noExiste('El material');
+    await ejecutar(c, 'UPDATE reunion_materiales SET activo = 0 WHERE id = ?', [m.id]);
+    return m.archivo_id ? quitarMaterial(req, m.reunion_id, m.archivo_id, c) : null;
+  });
+  await borrar?.();
   res.json({});
 });

@@ -2,10 +2,10 @@ import { Router } from 'express';
 import type { PoolConnection } from 'mysql2/promise';
 import { z } from 'zod';
 import { ejecutar, escribir, filas, una } from '../bd.ts';
-import { enviarArchivo, guardarArchivo } from '../archivos.ts';
+import { enviarArchivo, enviarMaterial, guardarArchivo } from '../archivos.ts';
 import { config } from '../config.ts';
 import { encolar } from '../correo.ts';
-import { booleano, conAdminGeneral, conSesion, ErrorApp, exigir, hora, id, idOpcional, limitar, noExiste, nombreSinEnlaces, opcional, permiso, subir, texto, validar } from '../http.ts';
+import { booleano, conAdminGeneral, conSesion, ErrorApp, exigir, hora, id, idOpcional, limitar, noExiste, nombreSinEnlaces, opcional, permiso, PERMISOS_DE_ROL, subir, texto, validar } from '../http.ts';
 import { nuevoCodigo } from '../seguridad.ts';
 import { puedeVerMaterial } from './programa.ts';
 
@@ -226,7 +226,7 @@ congregacion.post('/personas/vincular', permiso('miembros.gestionar'), async (re
 congregacion.get('/roles', permiso('roles.asignar'), async (_req, res) => {
   const [roles, permisos, rp] = await Promise.all([
     filas('SELECT id, clave, nombre, nivel, descripcion FROM roles ORDER BY nivel DESC'), filas('SELECT clave, nombre FROM permisos ORDER BY id'),
-    filas('SELECT rp.rol_id, p.clave FROM roles_permisos rp JOIN permisos p ON p.id = rp.permiso_id'),
+    filas(`SELECT rp.rol_id, p.clave FROM ${PERMISOS_DE_ROL} rp JOIN permisos p ON p.id = rp.permiso_id`),
   ]);
   for (const r of roles) r.permisos = rp.filter((x) => x.rol_id === r.id).map((x) => x.clave);
   res.json({ roles, permisos });
@@ -330,11 +330,12 @@ congregacion.put('/mapa', permiso('territorios.gestionar'), subir, async (req, r
   res.json({ id: archivo });
 });
 congregacion.get('/archivos/:id', async (req, res) => {
-  const a = await una('SELECT id, uso, nombre, mime, tamano FROM archivos WHERE id = ? AND congregacion_id = ?', [id(req.params.id), req.miembro!.congregacion]);
+  const a = await una('SELECT id, uso, nombre, mime, tamano, sha256 FROM archivos WHERE id = ? AND congregacion_id = ?', [id(req.params.id), req.miembro!.congregacion]);
   if (!a) throw noExiste('El archivo');
   if (a.uso === 'material') {
     const m = await una('SELECT reunion_id FROM reunion_materiales WHERE archivo_id = ? AND activo = 1', [a.id]);
     if (!m || !await puedeVerMaterial(req, m.reunion_id)) throw noExiste('El archivo');
+    return void await enviarMaterial(req, res, m.reunion_id, a);
   }
   // Lo que se retiró de la vista tampoco se puede bajar adivinando el número.
   const vigente = a.uso === 'anuncio' ? await una('SELECT id FROM anuncios WHERE archivo_id = ? AND activo = 1 AND (visible_hasta IS NULL OR visible_hasta >= fn_hoy(congregacion_id))', [a.id])
@@ -353,6 +354,13 @@ congregacion.get('/auditoria', permiso('auditoria.ver'), async (req, res) => {
     [req.miembro!.congregacion, d.antes_de ?? Number.MAX_SAFE_INTEGER, d.tabla ?? null, d.tabla ?? null]);
   for (const a of lista) for (const k of ['antes', 'despues']) if (typeof a[k] === 'string') a[k] = JSON.parse(a[k]);
   res.json(lista);
+});
+congregacion.get('/archivos-movimientos', permiso('auditoria.ver'), async (req, res) => {
+  const d = validar(z.object({ antes_de: z.coerce.number().int().positive().optional() }), req.query);
+  res.json(await filas(
+    `SELECT m.id, m.creado_en, m.movimiento, m.nombre, m.mime, m.tamano, m.sha256, m.ip, r.fecha AS reunion, CONCAT(u.nombre, ' ', u.apellido) AS usuario
+       FROM archivos_movimientos m JOIN reuniones r ON r.id = m.reunion_id JOIN usuarios u ON u.id = m.usuario_id
+      WHERE m.congregacion_id = ? AND m.id < ? ORDER BY m.id DESC LIMIT 50`, [req.miembro!.congregacion, d.antes_de ?? Number.MAX_SAFE_INTEGER]));
 });
 congregacion.get('/metricas', permiso('metricas.ver'), async (req, res) => {
   res.json(await filas('SELECT fecha, metrica, valor FROM metricas_diarias WHERE congregacion_id = ? AND fecha >= CURDATE() - INTERVAL 90 DAY ORDER BY metrica, fecha', [req.miembro!.congregacion]));

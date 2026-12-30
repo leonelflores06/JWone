@@ -1,8 +1,8 @@
 import { type RefObject, useLayoutEffect } from 'react';
 
 /* Vidrio líquido: los bordes doblan lo que hay detrás, como una lente. Solo Chrome y Edge aceptan
-   un filtro propio sobre el fondo; en los demás queda el desenfoque común del CSS. */
-const PUEDE = !!(navigator as any).userAgentData?.brands?.some((b: { brand: string }) => b.brand === 'Chromium');
+   un filtro propio sobre el fondo; en los demás, y en el celular para que deslizar sea fluido, queda el desenfoque común del CSS. */
+const PUEDE = matchMedia('(hover: hover)').matches && !!(navigator as any).userAgentData?.brands?.some((b: { brand: string }) => b.brand === 'Chromium');
 const SVG = 'http://www.w3.org/2000/svg';
 let numero = 0;
 

@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { ejecutar, escribir, filas, pool, una } from '../bd.ts';
 import { config } from '../config.ts';
 import { encolar } from '../correo.ts';
-import { booleano, borrarCookie, conSesion, ErrorApp, id, iniciarSesion, limitar, limitarCorreo, nombreSinEnlaces, opcional, texto, validar } from '../http.ts';
+import { booleano, borrarCookie, conSesion, ErrorApp, id, iniciarSesion, limitar, limitarCorreo, nombreSinEnlaces, opcional, PERMISOS_DE_ROL, texto, validar } from '../http.ts';
 import { cifrarClave, huella, nuevoToken, verificarClave } from '../seguridad.ts';
 
 export const cuentas = Router();
@@ -175,7 +175,7 @@ cuentas.get('/yo', async (req, res) => {
   const todos = general ? (await filas('SELECT clave FROM permisos')).map((p) => p.clave) : [];
   for (const c of congregaciones) {
     if (general) { Object.assign(c, { rol: 'admin', rolNombre: 'Administrador general', nivel: 100, permisos: todos }); continue; }
-    c.permisos = (await filas(`SELECT clave FROM permisos WHERE id IN (SELECT permiso_id FROM roles_permisos WHERE rol_id = ?)
+    c.permisos = (await filas(`SELECT clave FROM permisos WHERE id IN (SELECT permiso_id FROM ${PERMISOS_DE_ROL} rp WHERE rol_id = ?)
       OR id IN (SELECT permiso_id FROM membresias_permisos WHERE membresia_id = ?)`, [c.rol_id, c.miembroId])).map((p) => p.clave);
   }
   res.json({ usuario: { ...u, adminGeneral: general }, congregaciones });
