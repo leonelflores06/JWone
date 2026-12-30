@@ -7,7 +7,7 @@ const CONTACTO = 'jwoneoficial@gmail.com';
 /** Pública: Google la pide para permitir la entrada con su cuenta. Si cambia qué datos se guardan, hay que actualizarla. */
 export function Privacidad() {
   return <>
-    <div className="barra"><Link to="/" className="boton redondo" aria-label="Volver"><Icono n="izquierda" /></Link><span className="marca" style={{ flex: 1 }}>JWone</span><BotonTema /></div>
+    <div className="barra vidrio"><Link to="/" className="boton redondo" aria-label="Volver"><Icono n="izquierda" /></Link><span className="marca" style={{ flex: 1 }}>JWone</span><BotonTema /></div>
     <main className="pagina"><Titulo t="Privacidad" sub="Actualizada el 30 de diciembre de 2026" />
       <section className="tarjeta"><h2>Qué es JWone</h2><p>Una app para organizar asignaciones, informes, territorios y anuncios de una congregación. Es un proyecto independiente: no es una app oficial de JW.ORG.</p></section>
       <section className="tarjeta"><h2>Qué datos guardamos</h2><ul>

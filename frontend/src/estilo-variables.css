@@ -1,76 +1,111 @@
-/* TODO EL DISEÑO SE CAMBIA DESDE ACÁ: colores de los dos temas, bordes, tamaños y velocidad.
-   Sale del logo: un solo azul, plano, con letras blancas. */
+/* TODO EL DISEÑO SE CAMBIA DESDE ACÁ: colores de los dos temas, vidrio, redondeos, tamaños y velocidad.
+   Sale del logo: letras doradas sobre blanco (claro) o sobre negro (oscuro). */
 :root {
   color-scheme: light;
-  --marca: #4a6da7;           /* el azul del logo: barra, botones y portada */
-  --marca-fuerte: #3b5a8f;    /* el mismo azul, al apoyar o tocar */
-  --barra: var(--marca);
-  --portada: var(--marca);
-  --azul: #35568d;            /* enlaces e íconos */
-  --azul-hondo: #22304a;      /* títulos */
-  --azul-suave: #e7ecf4;
-  --fondo: #f3f4f6;
+  --acento: #7d5a12;          /* dorado para texto, enlaces e íconos */
+  --acento-suave: #f3ebd8;
+  --oro-1: #dcbb6c;           /* botón principal, de arriba a abajo */
+  --oro-2: #cda44d;
+  --sobre-oro: #221a07;       /* lo que se escribe encima del dorado */
+  --titulo: #1b1a17;
+  --fondo: #f5f5f4;
+  --luz-1: rgb(255 255 255 / .95);  --luz-2: rgb(222 189 113 / .3);
+  --linea-fondo: rgb(168 126 38 / .2);  --linea-letra: rgb(168 122 28 / .55);   /* las líneas finas del fondo */
   --papel: #ffffff;           /* diálogos y campos */
-  --tarjeta: #ffffff;
-  --tinta: #262b33;
-  --tinta-2: #59616e;
-  --linea: #dcdfe5;
-  --borde-campo: #848d9b;
-  --bien: #2c6641;  --bien-suave: #e3f0e6;
-  --ojo: #7a4d08;   --ojo-suave: #f8ecd2;
-  --mal: #a3282b;   --mal-suave: #f8e4e3;
-  --foco: #d98a00;
+  --tarjeta: rgb(255 255 255 / .7);
+  --tinta: #262420;
+  --tinta-2: #615c52;
+  --linea: rgb(60 50 25 / .13);
+  --borde-campo: #958d7d;
+  --bien: #2b6540;  --bien-suave: #e0f0e4;
+  --ojo: #8a4a08;   --ojo-suave: #fbe8d0;
+  --mal: #a62a2a;   --mal-suave: #f9e2e0;
+  --foco: #1b1a17;
 
-  /* Secciones del programa de entre semana, como en la Guía de actividades */
-  --tesoros: #3c6a75;  --maestros: #93620c;  --vida: #942b26;
+  --logo-fondo: #ffffff;  --logo-letra: #a87c22;
 
-  --sombra-alta: 0 8px 28px rgb(25 35 55 / .22);
-  --velo: rgb(25 32 45 / .5);
+  /* La tarjeta de la próxima asignación: el logo en negro */
+  --destacada: linear-gradient(160deg, #2b2822, #171613);
+  --destacada-borde: rgb(220 187 108 / .35);
 
-  --radio: .5rem;
-  --radio-chico: .35rem;
-  --toque: 2.75rem;           /* alto mínimo de lo que se toca */
-  --letra: 112.5%;            /* 18 px */
-  --fuente: "Source Sans 3 Variable", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  /* Secciones del programa de entre semana */
+  --tesoros: #35616b;  --maestros: #8d5c08;  --vida: #942b26;
 
-  --rapido: .18s;  --medio: .38s;  --lento: .6s;
-  --suave: cubic-bezier(.22, 1, .36, 1);
-  --resorte: linear(0, .36 8%, .86 18%, 1.06 27%, 1.09 33%, 1.03 47%, .995 62%, 1);
+  --vidrio: linear-gradient(180deg, rgb(255 255 255 / .78), rgb(255 255 255 / .56));
+  --vidrio-borde: rgb(255 255 255 / .85);
+  --vidrio-liquido: linear-gradient(180deg, rgb(255 255 255 / .8), rgb(255 255 255 / .64));   /* barras: se leen aunque pase contenido por detrás */
+  --vidrio-efecto: blur(3.5px) saturate(150%);  --vidrio-barra: blur(16px) saturate(160%);
+  --brillo: inset 0 1px 0 #fff, inset 1px 0 0 rgb(255 255 255 / .6), inset 0 -10px 18px -14px rgb(140 105 30 / .28);
+  --lente: linear-gradient(180deg, rgb(255 255 255 / .95), rgb(255 255 255 / .6));   /* la gota que marca lo elegido */
+  --lente-sombra: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(200 165 85 / .4), 0 3px 10px -2px rgb(80 60 15 / .22);
+  --sombra: 0 1px 2px rgb(50 40 15 / .05), 0 10px 28px -12px rgb(60 45 15 / .22);
+  --sombra-alta: 0 2px 4px rgb(50 40 15 / .07), 0 18px 38px -14px rgb(60 45 15 / .34);
+  --velo: rgb(30 26 18 / .4);
+
+  --radio: 1.4rem;
+  --radio-chico: .9rem;
+  --toque: 2.9rem;            /* alto mínimo de lo que se toca */
+  --letra: 106.25%;           /* 17 px */
+  --fuente: "Onest Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --rapido: .18s;  --medio: .36s;  --lento: .5s;
+  --suave: cubic-bezier(.25, .9, .3, 1);
 }
 :root[data-tema="oscuro"] {
   color-scheme: dark;
-  --marca-fuerte: #587cb8;
-  --barra: #2d4369;
-  --portada: #1a1e25;
-  --azul: #a3bce4;
-  --azul-hondo: #eef1f6;
-  --azul-suave: #303b4e;
-  --fondo: #1a1e25;
-  --papel: #272d37;
-  --tarjeta: #222730;
-  --tinta: #dfe3ea;
-  --tinta-2: #a5adba;
-  --linea: #39404c;
-  --borde-campo: #737d8e;
-  --bien: #9bd3ab;  --bien-suave: #25392c;
-  --ojo: #ecc37a;   --ojo-suave: #40341d;
-  --mal: #f0a5a1;   --mal-suave: #462a2b;
-  --foco: #f0b04a;
+  --acento: #e2c27a;
+  --acento-suave: #37301f;
+  --titulo: #f8f3e7;
+  --fondo: #0c0c0c;
+  --luz-1: rgb(255 240 205 / .07);  --luz-2: rgb(205 164 77 / .17);
+  --linea-fondo: rgb(220 185 99 / .15);  --linea-letra: rgb(230 196 116 / .55);
+  --papel: #1c1b19;
+  --tarjeta: rgb(28 26 23 / .7);
+  --tinta: #e9e5dc;
+  --tinta-2: #b0a999;
+  --linea: rgb(255 240 205 / .13);
+  --borde-campo: #857d6c;
+  --bien: #97d3a9;  --bien-suave: #1f3627;
+  --ojo: #f0b878;   --ojo-suave: #43301a;
+  --mal: #f2a7a1;   --mal-suave: #482526;
+  --foco: #fff3d6;
 
-  --tesoros: #2f5661;  --maestros: #77500d;  --vida: #7d2a27;
+  --logo-fondo: #0f0f0e;  --logo-letra: #dcb963;
 
-  --sombra-alta: 0 10px 32px rgb(0 0 0 / .5);
-  --velo: rgb(8 10 14 / .66);
+  --destacada: linear-gradient(160deg, rgb(220 187 108 / .26), rgb(220 187 108 / .1));
+  --destacada-borde: rgb(226 194 122 / .4);
+
+  --tesoros: #93c3cc;  --maestros: #e6ba6c;  --vida: #ea9c94;
+
+  --vidrio: linear-gradient(180deg, rgb(62 58 51 / .68), rgb(28 26 23 / .72));
+  --vidrio-liquido: linear-gradient(180deg, rgb(50 47 41 / .8), rgb(24 22 19 / .78));
+  --vidrio-borde: rgb(255 240 205 / .15);
+  --brillo: inset 0 1px 0 rgb(255 244 215 / .22), inset 1px 0 0 rgb(255 244 215 / .06), inset 0 -10px 18px -14px rgb(220 187 108 / .25);
+  --lente: linear-gradient(180deg, rgb(255 240 205 / .22), rgb(255 240 205 / .08));
+  --lente-sombra: inset 0 1px 0 rgb(255 244 215 / .35), inset 0 0 0 1px rgb(226 194 122 / .25), 0 3px 12px -2px rgb(0 0 0 / .5);
+  --sombra: 0 1px 2px rgb(0 0 0 / .4), 0 12px 30px -10px rgb(0 0 0 / .7);
+  --sombra-alta: 0 2px 4px rgb(0 0 0 / .4), 0 20px 44px -12px rgb(0 0 0 / .85);
+  --velo: rgb(0 0 0 / .62);
 }
-:root[data-texto="grande"] { --letra: 131%; }
-:root[data-texto="muy_grande"] { --letra: 150%; }
+:root[data-texto="grande"] { --letra: 125%; }
+:root[data-texto="muy_grande"] { --letra: 143%; }
 
-/* Modo simple: más grande, más contraste y casi sin movimiento. */
+/* En el celular las tarjetas no desenfocan lo de atrás (gasta batería), así que son más llenas. */
+@media (max-width: 55.99rem) { :root { --tarjeta: rgb(255 255 255 / .88); } :root[data-tema="oscuro"] { --tarjeta: rgb(30 28 25 / .9); } }
+
+/* Modo simple: más grande, sin transparencias, más contraste y casi sin movimiento. */
 :root[data-modo="simple"] {
-  --letra: 134%;
-  --toque: 3.2rem;
-  --tinta-2: #3d4654;
-  --linea: #a6adba;
+  --letra: 128%;
+  --toque: 3.4rem;
+  --tinta-2: #454036;
+  --linea: #bdb5a4;
+  --tarjeta: var(--papel);
+  --vidrio: var(--papel);
+  --vidrio-borde: var(--linea);
+  --vidrio-efecto: none;  --vidrio-barra: none;  --vidrio-liquido: var(--papel);
+  --luz-1: transparent;  --luz-2: transparent;
+  --sombra: none;  --sombra-alta: none;  --brillo: none;
 }
-:root[data-modo="simple"][data-tema="oscuro"] { --tinta-2: #ccd2dc; --linea: #5f6877; }
-:root[data-modo="simple"][data-texto="muy_grande"] { --letra: 156%; }
+:root[data-modo="simple"][data-tema="oscuro"] { --tinta-2: #d3ccbd; --linea: #6f6858; --tarjeta: var(--papel); }
+:root[data-modo="simple"][data-texto="muy_grande"] { --letra: 150%; }
+@media (prefers-reduced-transparency: reduce) { :root, :root[data-tema="oscuro"] { --vidrio: var(--papel); --tarjeta: var(--papel); --vidrio-efecto: none; --vidrio-borde: var(--linea); --vidrio-liquido: var(--papel); } }

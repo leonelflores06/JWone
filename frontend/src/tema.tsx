@@ -11,7 +11,8 @@ const resuelto = () => { const p = actual(); return p === 'automatico' ? (sistem
 function aplicar() {
   const t = resuelto();
   document.documentElement.dataset.tema = t;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'oscuro' ? '#2d4369' : '#4a6da7');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'oscuro' ? '#0c0c0c' : '#f5f5f4');
+  document.querySelector('link[rel="icon"]')?.setAttribute('href', `/logo-${t}.svg`);
   for (const f of oyentes) f();
 }
 sistema.addEventListener('change', aplicar);

@@ -1,5 +1,6 @@
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import { lunesDe, diaMes, sumarDias } from './api.ts';
+import { CAJA, CAJA_JW, JW, ONE } from './logo.ts';
 import { useSesion } from './sesion.tsx';
 
 const TRAZOS: Record<string, string> = {
@@ -13,6 +14,12 @@ const TRAZOS: Record<string, string> = {
   lapiz: 'M5 19l1-4L16.500 4.500l3 3L9 18zM14 7l3 3', mas: 'M12 5v14M5 12h14', izquierda: 'M14 6l-6 6 6 6', derecha: 'M10 6l6 6-6 6', puerta: 'M10 4H5v16h5M9 12h11M16 8l4 4-4 4', archivo: 'M12 15V4M8 8l4-4 4 4M5 14v6h14v-6', congregacion: 'M4 20V10l8-5 8 5v10zM10 20v-5h4v5',
 };
 export const Icono = ({ n, clase = '' }: { n: string; clase?: string }) => <svg className={`icono ${clase}`} viewBox="0 0 24 24" aria-hidden="true"><path d={TRAZOS[n]} /></svg>;
+
+/** El logo toma los colores del tema: dorado sobre blanco o sobre negro. En chico van solo las dos letras. */
+export function Logo({ nombre = 'JWone', chico = false }: { nombre?: string; chico?: boolean }) {
+  const [a, b, c, d] = chico ? CAJA_JW : CAJA, lado = (c - a) * (chico ? 1.2 : 1.36), x = (a + c - lado) / 2, y = (b + d - lado) / 2;
+  return <svg className="logo" viewBox={`${x} ${y} ${lado} ${lado}`} role="img" aria-label={nombre}><rect x={x} y={y} width={lado} height={lado} /><path d={chico ? JW : JW + ONE} /></svg>;
+}
 
 export function Boton({ tipo = '', icono, children, ...r }: { tipo?: string; icono?: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" {...r} className={`boton ${tipo}`}>{icono && <Icono n={icono} />}{children}</button>;
@@ -97,7 +104,7 @@ export function SelectorSemana({ lunes, cambiar }: { lunes: string; cambiar: (l:
   const { cong } = useSesion();
   const actual = lunesDe(cong!.hoy), fin = sumarDias(lunes, 6);
   const n = Math.round((Date.parse(lunes) - Date.parse(actual)) / 604_800_000);
-  return <div className="semana-nav panel">
+  return <div className="semana-nav vidrio">
     <Boton tipo="redondo" icono="izquierda" aria-label="Semana anterior" onClick={() => cambiar(sumarDias(lunes, -7))} />
     <div><strong key={lunes}>{lunes.slice(5, 7) === fin.slice(5, 7) ? Number(lunes.slice(8)) : diaMes(lunes)} al {diaMes(fin)}</strong><br />
       {n === 0 ? <span className="chico suave">Esta semana</span> : <button type="button" className="enlace" onClick={() => cambiar(actual)}>Volver a esta semana</button>}</div>

@@ -18,7 +18,7 @@ export function Congregaciones() {
   const activar = (c: any) => (c.activa ? confirm(`¿Desactivar ${c.nombre}? Sus hermanos no van a poder entrar. No se borra nada y podés volver a activarla.`) : true)
     && a.hacer(() => pedir('PUT', `/admin/congregaciones/${c.id}/activa`, { activa: !c.activa }).then(refrescar), c.activa ? `Desactivaste ${c.nombre}` : `Activaste ${c.nombre}`).then(d.recargar);
   return <>
-    <div className="barra">
+    <div className="barra vidrio">
       {cong ? <Link to="/" className="boton redondo" aria-label={`Volver a ${cong.nombre}`}><Icono n="izquierda" /></Link> : <span />}
       <span className="marca" style={{ flex: 1 }}>Administración general</span><BotonTema />
       <Boton tipo="redondo" icono="puerta" aria-label="Cerrar sesión" onClick={() => pedir('POST', '/salir').finally(refrescar)} />

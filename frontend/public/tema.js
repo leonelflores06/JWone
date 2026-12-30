@@ -3,5 +3,7 @@
   var elegido = null;
   try { elegido = localStorage.getItem('tema'); } catch (e) { /* navegación privada */ }
   var oscuro = elegido ? elegido === 'oscuro' : matchMedia('(prefers-color-scheme: dark)').matches;
-  document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro';
+  var tema = oscuro ? 'oscuro' : 'claro';
+  document.documentElement.dataset.tema = tema;
+  document.querySelector('link[rel="icon"]').href = '/logo-' + tema + '.svg';
 })();

@@ -4,14 +4,14 @@ import { DIAS, momento, pedir, useAccion, useDatos } from '../api.ts';
 import { guardar } from '../guardado.ts';
 import { invitacionPendiente, useSesion } from '../sesion.tsx';
 import { BotonTema } from '../tema.tsx';
-import { Boton, Campo, Icono, Resultado, Tilde } from '../ui.tsx';
+import { Boton, Campo, Icono, Logo, Resultado, Tilde } from '../ui.tsx';
 
 function Puerta({ t, children, pie }: { t: string; children: ReactNode; pie?: ReactNode }) {
   const { publico } = useSesion();
   return <main className="puerta">
     <BotonTema />
-    <img className="logo" src="/logo.webp" alt="JW.ORG" width="77" height="77" />
-    <div className="caja panel"><h1>{t}</h1>{children}</div>
+    <Logo />
+    <div className="caja vidrio"><h1>{t}</h1>{children}</div>
     {pie}
     <Link to="/privacidad" className="chico">Privacidad</Link>
     {publico.sinCorreo && <p className="aviso ojo chico">Todavía no se envían correos, así que las cuentas nuevas no se pueden confirmar. Falta configurarlo en el servidor.</p>}
@@ -29,7 +29,7 @@ function BotonGoogle({ hacer }: { hacer: (credencial: string) => void }) {
     const listo = () => {
       const g = (window as any).google.accounts.id;
       g.initialize({ client_id: publico.googleClientId, callback: (r: any) => accion.current(r.credential) });
-      if (ref.current) g.renderButton(ref.current, { theme: 'outline', size: 'large', shape: 'rectangular', text: 'continue_with', locale: 'es', width: Math.min(400, ref.current.clientWidth) });
+      if (ref.current) g.renderButton(ref.current, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'es', width: Math.min(400, ref.current.clientWidth) });
     };
     if ((window as any).google?.accounts) return listo();
     const s = Object.assign(document.createElement('script'), { src: 'https://accounts.google.com/gsi/client', async: true, onload: listo });

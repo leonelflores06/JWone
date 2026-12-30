@@ -38,9 +38,9 @@ export function armar(p: Fila, datos: Fila) {
     asunto: completar(p.asunto, datos, (v) => String(v ?? '')).replace(/[\r\n]+/g, ' '),
     texto: `${completar(p.cuerpo, datos, (v) => String(v ?? ''))}\n\n${enlace}`,
     enlace,
-    html: `<div style="background:#eef3fb;padding:32px 16px;font:17px/1.5 Arial,sans-serif;color:#14233f">
+    html: `<div style="background:#f5f5f4;padding:32px 16px;font:17px/1.5 Arial,sans-serif;color:#262420">
       <div style="max-width:520px;margin:auto;background:#fff;border-radius:18px;padding:32px">${parrafos}
-      <p style="margin:24px 0 0"><a href="${html(enlace)}" style="display:inline-block;background:#3a5f9e;color:#fff;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:12px">${html(p.boton ?? 'Abrir')}</a></p>
+      <p style="margin:24px 0 0"><a href="${html(enlace)}" style="display:inline-block;background:#cda44d;color:#221a07;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:12px">${html(p.boton ?? 'Abrir')}</a></p>
       </div></div>`,
   };
 }
