@@ -13,9 +13,9 @@ function Puerta({ t, children, pie }: { t: string; children: ReactNode; pie?: Re
     <Logo />
     <div className="caja vidrio"><h1>{t}</h1>{children}</div>
     {pie}
-    <Link to="/privacidad" className="chico">Privacidad</Link>
+    <Link to="/privacidad" className="boton sutil">Privacidad</Link>
     {publico.sinCorreo && <p className="aviso ojo chico">Todavía no se envían correos, así que las cuentas nuevas no se pueden confirmar. Falta configurarlo en el servidor.</p>}
-    {publico.correosPrueba && <p className="aviso ojo chico">Modo de prueba: los correos no se envían. <Link to="/correos-prueba">Ver los correos</Link></p>}
+    {publico.correosPrueba && <p className="aviso ojo chico">Modo de prueba: los correos no se envían. <Link to="/correos-prueba" className="boton sutil">Ver los correos</Link></p>}
   </main>;
 }
 const enviar = (f: () => void) => (e: FormEvent) => { e.preventDefault(); f(); };
@@ -51,7 +51,7 @@ export function Entrar() {
       <Resultado a={a} />
       <Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Entrar</Boton>
     </form>
-    <div className="fila entre"><Link to="/olvide">Olvidé mi clave</Link><Link to="/registro"><strong>Crear cuenta</strong></Link></div>
+    <div className="fila entre"><Link to="/olvide" className="boton sutil">Olvidé mi clave</Link><Link to="/registro" className="boton sutil">Crear cuenta</Link></div>
   </Puerta>;
 }
 
@@ -60,7 +60,7 @@ export function Registro() {
   const [d, setD] = useState({ nombre: '', apellido: '', correo: '', clave: '' });
   const a = useAccion();
   const c = (k: keyof typeof d) => ({ value: d[k], required: true, onChange: (e: any) => setD({ ...d, [k]: e.target.value }) });
-  if (a.mensaje) return <Puerta t="Revisá tu correo"><p>Te mandamos un enlace a <strong>{d.correo}</strong>. Tocalo para confirmar tu cuenta y entrar.</p><p className="suave">Si no llega en unos minutos, mirá en correo no deseado.</p><Link to="/entrar">Volver a entrar</Link></Puerta>;
+  if (a.mensaje) return <Puerta t="Revisá tu correo"><p>Te mandamos un enlace a <strong>{d.correo}</strong>. Tocalo para confirmar tu cuenta y entrar.</p><p className="suave">Si no llega en unos minutos, mirá en correo no deseado.</p><Link to="/entrar" className="boton sutil">Volver a entrar</Link></Puerta>;
   return <Puerta t="Crear cuenta">
     <BotonGoogle hacer={(credencial) => a.hacer(() => pedir('POST', '/google', { credencial }).then(refrescar))} />
     <form onSubmit={enviar(() => a.hacer(() => pedir('POST', '/registro', d)))}>
@@ -70,7 +70,7 @@ export function Registro() {
       <Resultado a={a} />
       <Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Crear cuenta</Boton>
     </form>
-    <p>¿Ya tenés cuenta? <Link to="/entrar">Entrar</Link></p>
+    <p>¿Ya tenés cuenta? <Link to="/entrar" className="boton sutil">Entrar</Link></p>
   </Puerta>;
 }
 
@@ -79,7 +79,7 @@ export function Olvide() {
   const a = useAccion();
   return <Puerta t="Recuperar mi clave"><form onSubmit={enviar(() => a.hacer(() => pedir('POST', '/olvide', { correo })))}>
     <Campo t="Correo de tu cuenta"><input type="email" autoComplete="username" required value={correo} onChange={(e) => setCorreo(e.target.value)} /></Campo>
-    <Resultado a={a} /><Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Mandarme el enlace</Boton></form><Link to="/entrar">Volver</Link></Puerta>;
+    <Resultado a={a} /><Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Mandarme el enlace</Boton></form><Link to="/entrar" className="boton sutil">Volver</Link></Puerta>;
 }
 
 /** El token viaja después de # para que no quede en registros de servidores. */
@@ -91,7 +91,7 @@ export function NuevaClave() {
   const a = useAccion();
   return <Puerta t="Elegir clave nueva">{a.mensaje ? <Resultado a={a} /> : <form onSubmit={enviar(() => a.hacer(() => pedir('POST', '/nueva-clave', { token, clave })))}>
     <Campo t="Clave nueva" ayuda="Al menos 8 caracteres."><input type="password" autoComplete="new-password" minLength={8} required value={clave} onChange={(e) => setClave(e.target.value)} /></Campo>
-    <Resultado a={a} /><Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Guardar</Boton></form>}<Link to="/entrar">Ir a entrar</Link></Puerta>;
+    <Resultado a={a} /><Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Guardar</Boton></form>}<Link to="/entrar" className="boton sutil">Ir a entrar</Link></Puerta>;
 }
 
 export function Confirmar() {
@@ -103,7 +103,7 @@ export function Confirmar() {
   return <Puerta t="Confirmar mi cuenta">{token ? <form onSubmit={enviar(async () => { if (await a.hacer(() => pedir('POST', '/confirmar', { token, clave }).then(refrescar), { texto: 'Cuenta confirmada' })) ir('/'); })}>
     <Campo t="Tu clave" ayuda="La que elegiste al crear la cuenta."><input type="password" autoComplete="current-password" required value={clave} onChange={(e) => setClave(e.target.value)} /></Campo>
     <Resultado a={a} /><Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Confirmar y entrar</Boton></form> : <p>Abrí esta página desde el enlace del correo.</p>}
-    <div className="fila entre"><Link to="/olvide">Olvidé mi clave</Link><Link to="/entrar">Ir a entrar</Link></div></Puerta>;
+    <div className="fila entre"><Link to="/olvide" className="boton sutil">Olvidé mi clave</Link><Link to="/entrar" className="boton sutil">Ir a entrar</Link></div></Puerta>;
 }
 
 export function SinCongregacion() {
@@ -139,7 +139,7 @@ export function Unirse() {
     </> : <form onSubmit={enviar(() => buscar(codigo))}>
       <Campo t="Código de invitación" ayuda="Son 10 letras y números. Te lo pasa un anciano."><input className="codigo" autoCapitalize="characters" autoComplete="off" required maxLength={14} value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} /></Campo>
       <Resultado a={a} /><Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Buscar</Boton></form>}
-    <Link to="/">Volver</Link>
+    <Link to="/" className="boton sutil">Volver</Link>
   </Puerta>;
 }
 
@@ -159,7 +159,7 @@ export function Crear() {
       {usuario.adminGeneral && <Tilde v={d.unirme} cambiar={(unirme) => setD({ ...d, unirme })}>Es mi congregación<br /><span className="suave">Te suma a la lista de hermanos</span></Tilde>}
       <p className="suave chico">{usuario.adminGeneral ? 'Después entrá en Hermanos e invitaciones para sumar a su administrador.' : 'Vas a quedar como administrador.'} Todo esto se puede cambiar después.</p>
       <Resultado a={a} /><Boton type="submit" tipo="fuerte ancho" disabled={a.ocupado}>Crear</Boton>
-    </form><Link to="/">Volver</Link></Puerta>;
+    </form><Link to="/" className="boton sutil">Volver</Link></Puerta>;
 }
 
 export function CorreosPrueba() {
@@ -167,5 +167,5 @@ export function CorreosPrueba() {
   return <main className="pagina" style={{ paddingTop: '1.5rem' }}><section className="tarjeta"><div className="fila entre"><h1>Correos de prueba</h1><Boton onClick={d.recargar}>Actualizar</Boton></div>
     <p className="suave">Como no hay un servidor de correo configurado, los mensajes quedan acá. Tardan unos segundos.</p>
     <ul className="lista">{d.datos?.map((m, i) => <li key={i}><div className="crece"><strong>{m.asunto}</strong><div className="chico suave">Para {m.para}, {momento(m.fecha)}</div><p className="chico" style={{ whiteSpace: 'pre-line' }}>{m.texto.replace(m.enlace, '')}</p></div><a className="boton" href={m.enlace}>Abrir enlace</a></li>)}</ul>
-    {d.datos?.length === 0 && <p>Todavía no hay correos.</p>}<Link to="/">Volver</Link></section></main>;
+    {d.datos?.length === 0 && <p>Todavía no hay correos.</p>}<Link to="/" className="boton sutil">Volver</Link></section></main>;
 }

@@ -112,6 +112,8 @@ export async function conCongregacion(req: Request, _res: Response, next: NextFu
 export function exigir(req: Request, permiso: string) {
   if (!req.miembro!.permisos.has(permiso)) throw new ErrorApp(403, 'No tenés permiso para hacer esto');
 }
+/** Qué permiso hace falta para asignar en cada área: 1 sonido, 2 reunión, 3 acomodadores, 4 limpieza. */
+export const AREA_PERMISO: Record<number, string> = { 1: 'asignaciones.sonido', 2: 'asignaciones.reunion', 3: 'asignaciones.acomodadores', 4: 'limpieza.gestionar' };
 export const permiso = (clave: string) => (req: Request, _res: Response, next: NextFunction) => { exigir(req, clave); next(); };
 
 export function id(v: unknown): number {

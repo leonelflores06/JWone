@@ -48,7 +48,7 @@ test('la firma coincide con el ejemplo publicado por AWS', () => {
 test('material: lo sube un anciano, de cualquier tipo, y lo baja solo el hermano de sonido de esa reunión', async () => {
   const { g, r1, r2, asignar, lista } = await preparar();
   const [anciano, siervo, sonidista, micro, otro] = [await sumar(g, 'anciano'), await sumar(g, 'siervo'), await sumar(g), await sumar(g), await sumar(g)];
-  await asignar(r1, 'Sonido', [sonidista.personaId]);
+  await asignar(r1, 'Consola', [sonidista.personaId]);
   await asignar(r1, 'Microfonistas', [micro.personaId]);
 
   const datos = randomBytes(700_000);
@@ -77,7 +77,7 @@ test('material: lo sube un anciano, de cualquier tipo, y lo baja solo el hermano
   assert.equal(await mias(sonidista), 2);
   assert.equal(await mias(micro), null);
 
-  await asignar(r1, 'Sonido', [otro.personaId]);
+  await asignar(r1, 'Consola', [otro.personaId]);
   assert.equal((await bajar(sonidista, ruta)).estado, 404, 'al cambiar la asignación pierde el acceso');
   assert.equal((await bajar(otro, ruta)).estado, 302);
 
@@ -147,7 +147,7 @@ test('material: si la nube falla no queda nada anotado; anotación sola y archiv
 test('trazabilidad: cada subida, descarga, borrado y fallo queda anotado, y no se puede tocar', async () => {
   const { g, r1, asignar, lista } = await preparar();
   const [sonidista, anciano] = [await sumar(g), await sumar(g, 'anciano')];
-  await asignar(r1, 'Sonido', [sonidista.personaId]);
+  await asignar(r1, 'Consola', [sonidista.personaId]);
   caida = true;
   await anciano.pedir('POST', lista, archivo(randomBytes(50), 'uno.zip'));
   caida = false;

@@ -15,14 +15,14 @@ const Ajustes = parte(ajustes, 'Ajustes'), Auditoria = parte(ajustes, 'Auditoria
 const Confirmar = parte(entrada, 'Confirmar'), CorreosPrueba = parte(entrada, 'CorreosPrueba'), Crear = parte(entrada, 'Crear'), Entrar = parte(entrada, 'Entrar'), NuevaClave = parte(entrada, 'NuevaClave'), Olvide = parte(entrada, 'Olvide'), Registro = parte(entrada, 'Registro'), SinCongregacion = parte(entrada, 'SinCongregacion'), Unirse = parte(entrada, 'Unirse');
 const Grupos = parte(hermanos, 'Grupos'), Hermanos = parte(hermanos, 'Hermanos');
 const Anuncios = parte(() => import('./paginas/Anuncios.tsx'), 'Anuncios'), Congregaciones = parte(() => import('./paginas/Congregaciones.tsx'), 'Congregaciones'), Importar = parte(() => import('./paginas/Importar.tsx'), 'Importar');
-const Informes = parte(() => import('./paginas/Informes.tsx'), 'Informes'), Privacidad = parte(() => import('./paginas/Privacidad.tsx'), 'Privacidad'), Salidas = parte(() => import('./paginas/Salidas.tsx'), 'Salidas'), Territorios = parte(() => import('./paginas/Territorios.tsx'), 'Territorios');
+const Informes = parte(() => import('./paginas/Informes.tsx'), 'Informes'), Privacidad = parte(() => import('./paginas/Privacidad.tsx'), 'Privacidad'), Sonido = parte(() => import('./paginas/Sonido.tsx'), 'Sonido'), Salidas = parte(() => import('./paginas/Salidas.tsx'), 'Salidas'), Territorios = parte(() => import('./paginas/Territorios.tsx'), 'Territorios');
 
 const MENU: [string, string, string, string?][] = [
   ['/', 'Inicio', 'inicio'], ['/asignaciones', 'Asignaciones', 'programa'], ['/informes', 'Informes', 'informe'], ['/territorios', 'Territorios', 'mapa'],
   ['/salidas', 'Salidas de predicación', 'salida'], ['/grupos', 'Grupos de predicación', 'grupo'], ['/anuncios', 'Cartas y anuncios', 'anuncio'],
 ];
 const GESTION: [string, string, string, string][] = [
-  ['/hermanos', 'Hermanos e invitaciones', 'persona', 'miembros.gestionar'], ['/importar', 'Cargar Excel', 'excel', 'asignaciones.importar'],
+  ['/hermanos', 'Hermanos e invitaciones', 'persona', 'miembros.gestionar'], ['/sonido', 'Sonido', 'sonido', 'asignaciones.sonido'], ['/importar', 'Cargar Excel', 'excel', 'asignaciones.importar'],
   ['/configuracion', 'Días, puestos y grupos', 'congregacion', 'reuniones.gestionar'], ['/metricas', 'Métricas', 'grafico', 'metricas.ver'], ['/auditoria', 'Historial de cambios', 'historial', 'auditoria.ver'],
 ];
 
@@ -68,7 +68,7 @@ function Marco() {
     </dialog>
     <main className="pagina" key={cong!.id}>{!cong!.activa && <p className="aviso ojo" style={{ marginTop: '1rem' }}>Esta congregación está desactivada: sus hermanos no pueden entrar.</p>}<Contencion key={lugar.pathname}><Suspense fallback={<p role="status" className="suave" style={{ paddingTop: '2rem' }}>Cargando…</p>}><Outlet /></Suspense></Contencion></main>
     <nav ref={abajo} className="muelle vidrio deslizante" aria-label="Secciones">{principales(true)}</nav>
-    <footer className="pie"><a className="logo-enlace" href="https://www.jw.org/es/" target="_blank" rel="noreferrer"><Logo nombre="Ir a jw.org (se abre en otra pestaña)" /></a><p>{cong!.nombre}{cong!.ciudad ? `, ${cong!.ciudad}` : ''}<br /><Link to="/privacidad">Privacidad</Link></p></footer>
+    <footer className="pie"><a className="logo-enlace" href="https://www.jw.org/es/" target="_blank" rel="noreferrer"><Logo nombre="Ir a jw.org (se abre en otra pestaña)" /></a><p>{cong!.nombre}{cong!.ciudad ? `, ${cong!.ciudad}` : ''}<br /><Link to="/privacidad" className="boton sutil">Privacidad</Link></p></footer>
   </>;
 }
 
@@ -90,7 +90,7 @@ export function App() {
         <Route path="/" element={<Inicio />} /><Route path="/asignaciones" element={<Asignaciones />} /><Route path="/informes" element={<Informes />} />
         <Route path="/territorios" element={<Territorios />} /><Route path="/salidas" element={<Salidas />} /><Route path="/grupos" element={<Grupos />} />
         <Route path="/anuncios" element={<Anuncios />} /><Route path="/avisos" element={<Avisos />} /><Route path="/ajustes" element={<Ajustes />} />
-        <Route path="/hermanos" element={siPuede('miembros.gestionar', <Hermanos />)} /><Route path="/importar" element={siPuede('asignaciones.importar', <Importar />)} />
+        <Route path="/hermanos" element={siPuede('miembros.gestionar', <Hermanos />)} /><Route path="/sonido" element={siPuede('asignaciones.sonido', <Sonido />)} /><Route path="/importar" element={siPuede('asignaciones.importar', <Importar />)} />
         <Route path="/configuracion" element={siPuede('reuniones.gestionar', <Configuracion />)} /><Route path="/metricas" element={siPuede('metricas.ver', <Metricas />)} />
         <Route path="/auditoria" element={siPuede('auditoria.ver', <Auditoria />)} /><Route path="*" element={<Navigate to="/" replace />} />
       </Route>}

@@ -1,5 +1,6 @@
 import { Worker } from 'node:worker_threads';
 import escribirExcel from 'write-excel-file/node';
+import { getOrderOfSiblings, insertElementMarkupAccordingToOrderOfSiblings } from 'write-excel-file/utility';
 import { ErrorApp } from './http.ts';
 
 export type Celda = string | number | boolean | Date | null | undefined;
@@ -18,7 +19,8 @@ export async function abrir(b: Buffer): Promise<Hoja[]> {
     const r = await new Promise<{ hojas?: Hoja[]; grande?: boolean }>((ok) => {
       const hilo = new Worker(new URL('./lector-excel.ts', import.meta.url), { workerData: b, resourceLimits: { maxOldGenerationSizeMb: 200 } });
       const reloj = setTimeout(() => { void hilo.terminate(); ok({ grande: true }); }, MAX_SEGUNDOS * 1000);
-      hilo.on('message', ok);
+      // Con recarga automática (node --watch) el hilo también manda avisos propios de Node: no son la respuesta.
+      hilo.on('message', (m) => { if (!Object.keys(m).some((k) => k.startsWith('watch:'))) ok(m); });
       hilo.on('error', (e: any) => ok({ grande: e?.code === 'ERR_WORKER_OUT_OF_MEMORY' }));
       hilo.on('exit', () => { clearTimeout(reloj); ok({}); });
     });
@@ -28,8 +30,12 @@ export async function abrir(b: Buffer): Promise<Hoja[]> {
   } finally { leyendo--; }
 }
 
-export const crear = (hojas: { sheet: string; data: any[][]; columns?: { width: number }[] }[]): Promise<Buffer> =>
-  (escribirExcel as any)(hojas).toBuffer();
+const HOJA = 'xl/worksheets/sheet{id}.xml';
+/** Las celdas de `listas` se eligen de una lista desplegable con lo que hay en `opciones`. También admiten escribir otra cosa. */
+const desplegables = (opciones: string) => ({ files: { transform: { [HOJA]: { transform: (xml: string, hoja: { listas?: string[] }) => (!hoja.listas?.length ? xml
+  : insertElementMarkupAccordingToOrderOfSiblings(xml, `<dataValidations count="1"><dataValidation type="list" allowBlank="1" sqref="${hoja.listas.join(' ')}"><formula1>${opciones}</formula1></dataValidation></dataValidations>`, getOrderOfSiblings(HOJA, 'worksheet')!, 'worksheet')) } } } });
+export const crear = (hojas: { sheet: string; data: any[][]; columns?: { width: number }[]; listas?: string[] }[], opciones?: string): Promise<Buffer> =>
+  (escribirExcel as any)(hojas, opciones ? { features: [desplegables(opciones)] } : undefined).toBuffer();
 export const encabezado = (t: string) => ({ value: t, fontWeight: 'bold', backgroundColor: '#dce7f7' });
 
 /** "Castillo  Darío" y "DARIO CASTILLO" dan la misma clave. */
@@ -48,11 +54,14 @@ export function distancia(a: string, b: string) {
   return fila[b.length]!;
 }
 
-/** Fecha en ISO. Sin año, elige el que queda más cerca de hoy. */
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+/** Fecha en ISO: "02/01", "2/1/2027" o "Sábado 2 de Enero". Sin año, elige el que queda más cerca de hoy. */
 export function leerFecha(v: Celda, hoy: string): string | null {
   if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v.toISOString().slice(0, 10);
   if (typeof v === 'number') return v > 40000 && v < 80000 ? new Date(Math.round((v - 25569) * 86_400_000)).toISOString().slice(0, 10) : null;
-  const m = /(?:^|\s)(\d{1,2})\s*[/.-]\s*(\d{1,2})(?:\s*[/.-]\s*(\d{4}|\d{2}))?(?:\s|$)/.exec(String(v ?? ''));
+  const texto = normalizar(String(v ?? '')), largo = /(?:^|\s)(\d{1,2}) (?:de )?([a-z]+)(?: (?:de |del )?(\d{4}))?$/.exec(texto);
+  const mes = largo ? MESES.indexOf(largo[2] === 'setiembre' ? 'septiembre' : largo[2]!) + 1 : 0;
+  const m = mes ? [texto, largo![1]!, String(mes), largo![3]] : /(?:^|\s)(\d{1,2})\s*[/.-]\s*(\d{1,2})(?:\s*[/.-]\s*(\d{4}|\d{2}))?(?:\s|$)/.exec(String(v ?? ''));
   if (!m) return null;
   const armar = (a: number) => {
     const f = new Date(Date.UTC(a, Number(m[2]) - 1, Number(m[1])));
@@ -64,4 +73,5 @@ export function leerFecha(v: Celda, hoy: string): string | null {
   return [a - 1, a, a + 1].map(armar).filter((f) => f !== null).sort((x, y) => lejos(x) - lejos(y))[0] ?? null;
 }
 
-export const nombresDe = (v: Celda) => String(v ?? '').split(/[\n\r/;,]+/).map((x) => x.trim().replace(/\s+/g, ' ').slice(0, 160)).filter((x) => /\p{L}{2}/u.test(x));
+// El guión separa solo después de una inicial ("Mario R.-Cesar C."): hay nombres que llevan guión.
+export const nombresDe = (v: Celda) => String(v ?? '').split(/[\n\r/;,]+|(?<=(?:^|\s)\p{L}\.?)\s*-\s*/u).map((x) => x.trim().replace(/\s+/g, ' ').slice(0, 160)).filter((x) => /\p{L}{2}/u.test(x));

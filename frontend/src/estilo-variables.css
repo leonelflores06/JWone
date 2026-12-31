@@ -20,6 +20,7 @@
   --bien: #2b6540;  --bien-suave: #e0f0e4;
   --ojo: #8a4a08;   --ojo-suave: #fbe8d0;
   --mal: #a62a2a;   --mal-suave: #f9e2e0;
+  --cambio: #665000;  --cambio-suave: #fdf0ae;   /* amarillo: lo que cambia al cargar un Excel */
   --foco: #1b1a17;
 
   --logo-fondo: #ffffff;  --logo-letra: #a87c22;
@@ -68,6 +69,7 @@
   --bien: #97d3a9;  --bien-suave: #1f3627;
   --ojo: #f0b878;   --ojo-suave: #43301a;
   --mal: #f2a7a1;   --mal-suave: #482526;
+  --cambio: #f1dc7c;  --cambio-suave: #403708;
   --foco: #fff3d6;
 
   --logo-fondo: #0f0f0e;  --logo-letra: #dcb963;

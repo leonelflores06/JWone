@@ -3,19 +3,13 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import { ejecutar, escribir, type Fila, filas, una } from '../bd.ts';
 import { prepararMaterial, quitarMaterial } from '../archivos.ts';
-import { ErrorApp, exigir, fecha, hora, id, idOpcional, noExiste, opcional, permiso, subirMaterial, texto, validar } from '../http.ts';
+import { lunesDe, mesValido } from '../fechas.ts';
+import { AREA_PERMISO, ErrorApp, exigir, fecha, hora, id, idOpcional, noExiste, opcional, permiso, subirMaterial, texto, validar } from '../http.ts';
+import { desmarcarMes, estadoMes, marcarMes } from '../meses.ts';
 import { deLaCongregacion } from './congregacion.ts';
+import { sonidoAutomatico } from './sonido.ts';
 
 export const programa = Router();
-
-const AREA_PERMISO: Record<number, string> = { 1: 'asignaciones.sonido', 2: 'asignaciones.reunion', 3: 'asignaciones.acomodadores', 4: 'limpieza.gestionar' };
-
-export function sumarDias(f: string, n: number) {
-  const d = new Date(`${f}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-export const lunesDe = (f: string) => sumarDias(f, -((new Date(`${f}T00:00:00Z`).getUTCDay() + 6) % 7));
 
 // ---------- Semanas ----------
 programa.get('/semanas', async (req, res) => {
@@ -54,7 +48,7 @@ programa.get('/semanas/:fecha', async (req, res) => {
         vigente: p.activo && (p.tipo_reunion === 'ambas' || p.tipo_reunion === r.tipo),
       };
     }).filter((p) => p.vigente || p.personas.length);
-    r.veMateriales = await puedeVerMaterial(req, r.id);
+    r.veMateriales = req.miembro!.permisos.has('materiales.gestionar') || r.puestos.some((p: Fila) => recibeMaterial(p.area_id, p.nombre) && p.personas.some((x: Fila) => x.id === req.miembro!.personaId));
     r.materiales = r.veMateriales ? materiales.find((m) => m.reunion_id === r.id)?.n ?? 0 : 0;
   }
   res.json({ ...semana, reuniones });
@@ -62,8 +56,20 @@ programa.get('/semanas/:fecha', async (req, res) => {
 
 programa.put('/semanas/:id', permiso('reuniones.gestionar'), async (req, res) => {
   const d = validar(z.object({ tipo: z.enum(['normal', 'visita', 'asamblea', 'sin_reunion']), nota: opcional(255) }), req.body);
-  await escribir(req.ctx, (c) => c.query('CALL sp_definir_semana(?, ?, ?, ?)', [req.miembro!.congregacion, id(req.params.id), d.tipo, d.nota]));
+  const cong = req.miembro!.congregacion, semana = id(req.params.id);
+  await escribir(req.ctx, (c) => c.query('CALL sp_definir_semana(?, ?, ?, ?)', [cong, semana, d.tipo, d.nota]));
+  await sonidoAutomatico(req.ctx, cong, (await filas('SELECT fecha FROM reuniones WHERE semana_id = ? AND congregacion_id = ?', [semana, cong])).map((r) => r.fecha));
   res.json({});
+});
+
+// Quien carga a mano avisa que el mes está completo; con el Excel se marca solo.
+programa.get('/meses/:mes', permiso('asignaciones.reunion'), async (req, res) => { res.json(await estadoMes(req.miembro!.congregacion, validar(mesValido, req.params.mes))); });
+programa.put('/meses/:mes', permiso('asignaciones.reunion'), async (req, res) => {
+  const d = validar(z.object({ completo: z.boolean() }), req.body), mes = validar(mesValido, req.params.mes), cong = req.miembro!.congregacion;
+  if (d.completo && !(await estadoMes(cong, mes)).quedan) throw new ErrorApp(409, 'Ese mes no tiene reuniones por delante');
+  await escribir(req.ctx, (c) => (d.completo ? marcarMes(c, cong, mes) : desmarcarMes(c, cong, mes)));
+  const armado = d.completo && (await sonidoAutomatico(req.ctx, cong, [mes])).length > 0;
+  res.json({ mensaje: armado ? 'También se armó el sonido del mes.' : '' });
 });
 
 programa.put('/semanas/:id/limpieza', permiso('limpieza.gestionar'), async (req, res) => {
@@ -97,6 +103,7 @@ programa.put('/reuniones/:id', async (req, res) => {
     if (lunesDe(d.fecha) !== r.fecha_inicio) throw new ErrorApp(400, 'La nueva fecha tiene que caer en la misma semana');
     await escribir(req.ctx, (c) => ejecutar(c, 'UPDATE reuniones SET fecha = ?, hora = ?, estado = ?, motivo = ?, ajustada = 1 WHERE id = ?',
       [d.fecha, d.hora, d.estado, d.estado === 'cancelada' ? d.motivo : null, r.id]));
+    await sonidoAutomatico(req.ctx, req.miembro!.congregacion, [r.fecha, d.fecha]);
   } else {
     exigir(req, 'asignaciones.reunion');
     const d = validar(z.object({ tema: opcional(200), canciones: opcional(60) }), req.body);
@@ -112,7 +119,7 @@ programa.put('/reuniones/:id/puestos/:puesto', async (req, res) => {
   }), req.body);
   if (new Set(d.personas).size !== d.personas.length) throw new ErrorApp(400, 'Elegiste dos veces al mismo hermano');
   const cong = req.miembro!.congregacion;
-  await escribir(req.ctx, async (c) => {
+  const cambio = await escribir(req.ctx, async (c) => {
     const r = await reunion(req, c);
     const p = await una('SELECT id, area_id FROM puestos WHERE id = ? AND congregacion_id = ?', [id(req.params.puesto), cong], c);
     if (!p) throw noExiste('El puesto');
@@ -127,7 +134,10 @@ programa.put('/reuniones/:id/puestos/:puesto', async (req, res) => {
        WHERE ? OR EXISTS (SELECT 1 FROM reunion_partes x WHERE x.reunion_id = ? AND x.puesto_id = ?)
       ON DUPLICATE KEY UPDATE titulo = VALUES(titulo), hora = VALUES(hora), minutos = VALUES(minutos)`,
       [r.id, p.id, d.titulo, d.hora, d.minutos, d.titulo || d.hora || d.minutos ? 1 : 0, r.id, p.id]);
+    return { fecha: r.fecha as string, area: p.area_id as number };
   });
+  // Quien recibió una parte puede haber quedado también en sonido. Lo que se toca a mano en sonido se respeta.
+  if (cambio.area !== 1) await sonidoAutomatico(req.ctx, cong, [cambio.fecha]);
   res.json({});
 });
 

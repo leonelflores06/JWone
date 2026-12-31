@@ -11,7 +11,7 @@ test('el administrador general entra y manda en cualquier congregación sin ser 
   const yo = (await u.pedir('GET', '/yo')).json;
   assert.equal(yo.usuario.adminGeneral, true);
   const suya = yo.congregaciones.find((c: any) => c.id === g.id);
-  assert.equal(suya.permisos.length, 16);
+  assert.equal(suya.permisos.length, 17);
   assert.equal(suya.personaId, null);
   for (const r of ['configuracion', 'personas', 'roles', 'auditoria', 'metricas', 'semanas', 'mis-asignaciones', 'informes/mios', 'invitaciones', 'anuncios']) assert.equal((await u.pedir('GET', `${g.c}/${r}`)).estado, 200, r);
   assert.equal((await u.pedir('PUT', `${g.c}/miembros/${h.miembroId}/rol`, { rol: 'admin' })).estado, 200);

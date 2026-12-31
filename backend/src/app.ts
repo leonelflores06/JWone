@@ -1,3 +1,4 @@
+import compression from 'compression';
 import express, { Router } from 'express';
 import helmet from 'helmet';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -11,6 +12,7 @@ import { cuentas } from './rutas/cuentas.ts';
 import { importaciones } from './rutas/importaciones.ts';
 import { predicacion } from './rutas/predicacion.ts';
 import { programa } from './rutas/programa.ts';
+import { sonido } from './rutas/sonido.ts';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -37,7 +39,7 @@ if (config.correosPrueba) {
 }
 api.use(sesion, cuentas);
 const dentro = Router({ mergeParams: true });
-dentro.use(conCongregacion, congregacion, programa, importaciones, predicacion);
+dentro.use(conCongregacion, congregacion, programa, importaciones, sonido, predicacion);
 api.use('/c/:cong', conSesion, dentro);
 api.use(ingreso);
 api.use(() => { throw new ErrorApp(404, 'Esa dirección no existe'); });
@@ -46,6 +48,7 @@ app.use('/api', api);
 // Si el front está compilado al lado, este mismo servidor lo entrega.
 const web = config.carpetaWeb;
 if (existsSync(web)) {
+  app.use(compression()); // va después de /api: solo comprime la web, que no lleva datos de nadie
   // Los archivos de assets llevan la versión en el nombre: el celular los baja una sola vez.
   app.use('/assets', express.static(join(web, 'assets'), { index: false, immutable: true, maxAge: '1y' }), (_req, res) => { res.status(404).end(); });
   app.use(express.static(web, { index: false }));

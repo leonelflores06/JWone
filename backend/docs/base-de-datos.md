@@ -18,6 +18,10 @@ erDiagram
   reuniones ||--o{ asignaciones : cubre
   puestos ||--o{ asignaciones : puesto
   personas ||--o{ asignaciones : asignado
+  puestos ||--o{ puestos_autorizados : habilita
+  personas ||--o{ puestos_autorizados : "puede hacer"
+  asignaciones ||--o| asignaciones_automaticas : "la puso la app"
+  congregaciones ||--o{ meses_cargados : "mes completo"
   reuniones ||--o{ reunion_partes : programa
   reuniones ||--o{ reunion_materiales : sonido
   archivos ||--o{ archivos_movimientos : registra
@@ -26,6 +30,7 @@ erDiagram
   territorios ||--o{ territorio_cambios : corrige
   territorios ||--o{ salidas_predicacion : trabaja
   importaciones ||--o{ importacion_filas : lee
+  importaciones ||--o{ importacion_partes : "títulos, canciones y bajas"
 ```
 
 ## Ideas que conviene conocer
@@ -33,6 +38,7 @@ erDiagram
 - **Persona y usuario son cosas distintas.** `personas` es quien figura en la lista; `usuarios` es quien tiene cuenta. Se puede asignar a alguien sin cuenta y enlazarlo después sin perder nada (`sp_vincular_persona`).
 - **El calendario se arma solo.** Se generan 12 semanas por adelantado con los días de `congregacion_dias_reunion`. Lo que se corrigió a mano no se pisa.
 - **Los puestos son datos.** Agregar uno o cambiar cuántos hermanos lleva se hace en la app.
+- **El sonido se arma solo.** `puestos_autorizados` tiene una fila por hermano y tarea que puede hacer (sin fila, no puede): es una sola tabla para todas las congregaciones. Con `sonido_ajustes.automatico` prendido, `src/reparto.ts` completa el mes cuando `meses_cargados` tiene los dos días de reunión. `asignaciones_automaticas` distingue lo que puso la app de lo cargado a mano, que no se toca.
 - **Los roles también.** `roles_permisos` dice qué puede cada rol; `membresias_permisos` guarda las excepciones.
 - **Mapas y anuncios se guardan en la base**, en partes de 256 KB. El material de sonido va a un bucket privado (`src/deposito.ts`), en `material/<congregación>/<código al azar>`; la ruta de cada uno está en `archivos_movimientos`. Sin las variables `AWS_*` también va a la base.
 

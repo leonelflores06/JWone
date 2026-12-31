@@ -7,6 +7,9 @@ import { randomBytes } from 'node:crypto';
 import type { Server } from 'node:http';
 import { after, before } from 'node:test';
 
+// Si otro módulo cargó la configuración antes, apuntaría a la base de trabajo: se corta acá, antes de escribir nada.
+const { config } = await import('../src/config.ts');
+if (config.bd.database !== 'jw_prueba') throw new Error("Importá './ayuda.ts' antes que cualquier módulo de src");
 const { app } = await import('../src/app.ts');
 export const bd = await import('../src/bd.ts');
 const { cifrarClave } = await import('../src/seguridad.ts');

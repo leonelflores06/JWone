@@ -5,7 +5,7 @@ import { guardarArchivo } from '../archivos.ts';
 import { crear, encabezado } from '../excel.ts';
 import { booleano, ErrorApp, fecha, hora, id, idOpcional, noExiste, opcional, permiso, subir, texto, validar } from '../http.ts';
 import { deLaCongregacion } from './congregacion.ts';
-import { lunesDe, sumarDias } from './programa.ts';
+import { lunesDe, sumarDias } from '../fechas.ts';
 
 export const predicacion = Router();
 

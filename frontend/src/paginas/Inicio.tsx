@@ -33,9 +33,9 @@ export function Inicio() {
     <nav className="accesos" aria-label="Accesos">
       {acceso('/asignaciones', 'Asignaciones', 'programa')}{acceso('/informes', cong!.personaId ? 'Mi informe' : 'Informes', 'informe')}{acceso('/salidas', 'Salidas de predicación', 'salida')}
       {acceso('/territorios', cambios.datos?.length ? `Territorios: ${cambios.datos.length} por resolver` : 'Territorios', 'mapa')}{acceso('/anuncios', 'Cartas y anuncios', 'anuncio')}{acceso('/grupos', 'Grupos de predicación', 'grupo', 'extra')}
-      {puede('asignaciones.importar') && acceso('/importar', 'Cargar Excel', 'excel', 'extra')}{puede('miembros.gestionar') && acceso('/hermanos', 'Hermanos e invitaciones', 'persona', 'extra')}
+      {puede('asignaciones.sonido') && acceso('/sonido', 'Sonido', 'sonido', 'extra')}{puede('asignaciones.importar') && acceso('/importar', 'Cargar Excel', 'excel', 'extra')}{puede('miembros.gestionar') && acceso('/hermanos', 'Hermanos e invitaciones', 'persona', 'extra')}
     </nav>
-    {!!anuncios.datos?.length && <section className="tarjeta extra"><div className="fila entre"><h2>Últimos anuncios</h2><Link to="/anuncios">Ver todos</Link></div>
+    {!!anuncios.datos?.length && <section className="tarjeta extra"><div className="fila entre"><h2>Últimos anuncios</h2><Link to="/anuncios" className="boton sutil">Ver todos</Link></div>
       <ul className="lista">{anuncios.datos.slice(0, 3).map((x) => <li key={x.id}><Link className="crece" to="/anuncios">{x.titulo}</Link><span className="chico suave">{new Date(x.creado_en).toLocaleDateString('es-AR')}</span></li>)}</ul></section>}
     {ampliado && mapa && <Dialogo t="Mapa de territorios" clase="grande" cerrar={() => setAmpliado(false)}><div style={{ overflow: 'auto' }}><img src={mapa} alt="Mapa de los territorios" style={{ minWidth: 'min(1100px, 220%)' }} /></div><a className="boton" href={mapa} target="_blank" rel="noreferrer">Abrir en otra pestaña</a></Dialogo>}
   </>;

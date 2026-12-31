@@ -1,5 +1,5 @@
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
-import { lunesDe, diaMes, sumarDias } from './api.ts';
+import { lunesDe, diaMes, mayuscula, mesLargo, sumarDias, sumarMeses } from './api.ts';
 import { CAJA, CAJA_JW, JW, ONE } from './logo.ts';
 import { useSesion } from './sesion.tsx';
 
@@ -10,6 +10,7 @@ const TRAZOS: Record<string, string> = {
   grupo: 'M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11zM3 19c0-3.3 2.7-5 6-5s6 1.7 6 5M16 5a3 3 0 0 1 0 6M17.5 14.2c2.1.5 3.5 2 3.5 4.8',
   anuncio: 'M4 10v4h3l8 4V6l-8 4zM18.5 9.5a4 4 0 0 1 0 5', excel: 'M5 4h14v16H5zM5 9h14M5 14.500h14M10 4v16', ajustes: 'M5 7h8M17 7h2M5 12h2M11 12h8M5 17h6M15 17h4M15 5v4M9 10v4M13 15v4',
   persona: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c0-3.6 3-5.5 7-5.5s7 1.900 7 5.500', historial: 'M12 7v5l3 2M4.500 9A8 8 0 1 1 4 13M4 5v4h4', grafico: 'M5 20V11M12 20V5M19 20v-6',
+  sonido: 'M12 15a3.500 3.500 0 0 0 3.500-3.500v-5a3.500 3.500 0 0 0-7 0v5A3.500 3.500 0 0 0 12 15zM5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3', tilde: 'M5 12.500l4.500 4.500L19 7.500', compartir: 'M12 15V4M8 8l4-4 4 4M7 11H5v9h14v-9h-2',
   sol: 'M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400', luna: 'M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z',
   lapiz: 'M5 19l1-4L16.500 4.500l3 3L9 18zM14 7l3 3', mas: 'M12 5v14M5 12h14', izquierda: 'M14 6l-6 6 6 6', derecha: 'M10 6l6 6-6 6', puerta: 'M10 4H5v16h5M9 12h11M16 8l4 4-4 4', bajar: 'M12 4v11M8 11l4 4 4-4M5 14v6h14v-6', archivo: 'M12 15V4M8 8l4-4 4 4M5 14v6h14v-6', congregacion: 'M4 20V10l8-5 8 5v10zM10 20v-5h4v5',
 };
@@ -107,9 +108,15 @@ export function SelectorSemana({ lunes, cambiar }: { lunes: string; cambiar: (l:
   return <div className="semana-nav vidrio">
     <Boton tipo="redondo" icono="izquierda" aria-label="Semana anterior" onClick={() => cambiar(sumarDias(lunes, -7))} />
     <div><strong key={lunes}>{lunes.slice(5, 7) === fin.slice(5, 7) ? Number(lunes.slice(8)) : diaMes(lunes)} al {diaMes(fin)}</strong><br />
-      {n === 0 ? <span className="chico suave">Esta semana</span> : <button type="button" className="enlace" onClick={() => cambiar(actual)}>Volver a esta semana</button>}</div>
+      {n === 0 ? <span className="chico suave">Esta semana</span> : <button type="button" className="boton sutil" onClick={() => cambiar(actual)}>Volver a esta semana</button>}</div>
     <Boton tipo="redondo" icono="derecha" aria-label="Semana siguiente" onClick={() => cambiar(sumarDias(lunes, 7))} />
   </div>;
+}
+
+/** Este mes y los dos que siguen: es lo que hay en el calendario. */
+export function ElegirMes({ v, cambiar }: { v: string; cambiar: (m: string) => void }) {
+  const { cong } = useSesion();
+  return <select style={{ width: 'auto' }} aria-label="Mes" value={v} onChange={(e) => cambiar(e.target.value)}>{[0, 1, 2].map((n) => sumarMeses(cong!.hoy.slice(0, 7), n)).map((m) => <option key={m} value={m}>{mayuscula(mesLargo(m))}</option>)}</select>;
 }
 
 export function Elegir({ v, cambiar, lista, vacio = 'Sin elegir', etiqueta }: { v: number | null; cambiar: (n: number | null) => void; lista: { id: number; nombre: string }[]; vacio?: string; etiqueta?: string }) {

@@ -1,8 +1,8 @@
 import { Fragment, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { diaLargo, horaCorta, lunesDe, mayuscula, pedir, peso, subir, sumarDias, useAccion, useDatos } from '../api.ts';
+import { diaLargo, horaCorta, losDias, lunesDe, mayuscula, mesLargo, pedir, peso, subir, sumarDias, useAccion, useDatos } from '../api.ts';
 import { useSesion } from '../sesion.tsx';
-import { Boton, Campo, Deslizar, Dialogo, Elegir, Estado, Icono, Opciones, Resultado, SelectorSemana, Titulo } from '../ui.tsx';
+import { Boton, Campo, Deslizar, Dialogo, Elegir, Estado, Icono, Opciones, Resultado, SelectorSemana, Tilde, Titulo } from '../ui.tsx';
 
 type Vista = 'reunion' | 'sonido' | 'acomodadores' | 'limpieza' | 'mias';
 const AREA: Record<string, number> = { sonido: 1, reunion: 2, acomodadores: 3, limpieza: 4 };
@@ -20,30 +20,51 @@ export function Asignaciones() {
   const [editar, setEditar] = useState<any>(null);
   const area = AREA[vista];
   const edita = !!area && puede(PERMISO[area]!);
+  // La semana es del mes en que cae la mayor parte de sus días.
+  const mes = sumarDias(lunes, 3).slice(0, 7);
+  const cargado = useDatos(vista === 'reunion' && edita && mes >= cong!.hoy.slice(0, 7) ? `${ruta}/meses/${mes}` : null);
   return <>
     <Titulo t="Asignaciones">{puede('reuniones.gestionar') && d.datos?.id && <Boton tipo="blanco extra" icono="ajustes" onClick={() => setEditar({ que: 'semana' })}>Cambiar la semana</Boton>}</Titulo>
     <Opciones nombre="Qué ver" valor={vista} cambiar={(v) => poner({ ver: v })} opciones={[['reunion', 'Reunión'], ['sonido', 'Sonido'], ['acomodadores', 'Acomodadores'], ['limpieza', 'Limpieza'], ['mias', 'Las mías']]} />
     {vista === 'mias' ? <Mias /> : <>
       <SelectorSemana lunes={lunes} cambiar={(l) => poner({ semana: l })} />
+      {cargado.datos?.quedan > 0 && <MesCompleto mes={mes} d={cargado} />}
       <Deslizar clave={lunes}><Estado d={d}>{d.datos && (d.datos.id === null ? <p className="aviso">Esta semana todavía no está en el calendario. Se cargan 12 semanas por adelantado.</p> : <>
         {d.datos.tipo !== 'normal' && <p className="aviso ojo"><strong>{TIPO_SEMANA[d.datos.tipo as keyof typeof TIPO_SEMANA]}</strong>{d.datos.nota ? `: ${d.datos.nota}` : ''}</p>}
         {vista === 'limpieza' && <section className="tarjeta"><div className="fila entre"><div><p className="suave">Limpia esta semana</p><h2>{d.datos.limpieza_grupo ?? 'Nadie: no hay reuniones'}</h2></div>{edita && <Boton icono="lapiz" onClick={() => setEditar({ que: 'limpieza' })}>Cambiar</Boton>}</div>
           {!!d.datos.limpieza_manual && <p className="chico suave">Elegido a mano. Las semanas siguientes continúan la rotación desde este grupo.</p>}</section>}
         <div className={vista === 'reunion' ? 'formulario' : 'dos'}>{d.datos.reuniones.map((r: any) => <Reunion key={r.id} r={r} area={area!} edita={edita} editar={setEditar} />)}</div>
       </>)}</Estado></Deslizar></>}
-    {editar && <Editar e={editar} semana={d.datos} cerrar={(cambio) => { setEditar(null); if (cambio) d.recargar(); }} />}
+    {editar && <Editar e={editar} semana={d.datos} cerrar={(cambio) => { setEditar(null); if (cambio) { d.recargar(); cargado.recargar(); } }} />}
   </>;
+}
+
+/** Cargando a mano, la app no puede saber cuándo está todo: lo confirma quien carga. Con el Excel se marca solo. */
+function MesCompleto({ mes, d }: { mes: string; d: { datos?: any; recargar: () => void } }) {
+  const { ruta } = useSesion();
+  const a = useAccion();
+  const { completo, listos, faltan } = d.datos, nombre = mesLargo(mes).split(' ')[0]!, dias = losDias(faltan.map((f: any) => f.fecha));
+  const cambiar = (v: boolean) => {
+    if (v && faltan.length && !confirm(`Todavía no hay nadie asignado ${dias.replace(/^el /, 'para el ').replace(/^los /, 'para los ')}. ¿Marcar ${nombre} como completo igual?`)) return;
+    void a.hacer(() => pedir('PUT', `${ruta}/meses/${mes}`, { completo: v }).then((r) => { d.recargar(); return r; }), v ? 'Mes completo' : '');
+  };
+  return <section className="tarjeta"><fieldset className="sin-borde" disabled={a.ocupado}><Tilde v={completo} cambiar={cambiar}><strong>{mayuscula(nombre)} está completo</strong></Tilde></fieldset>
+    <p className="chico suave">{completo ? 'Están cargados los dos días de reunión.' : listos.length ? `Ya se cargó ${listos[0] === 'entre_semana' ? 'entre semana, falta fin de semana' : 'fin de semana, falta entre semana'}.` : 'Prendelo cuando termines de cargar los dos días de reunión. Con el Excel se prende solo.'}{!completo && faltan.length > 0 && ` Sin nadie asignado: ${dias}.`}</p><Resultado a={a} /></section>;
 }
 
 function Reunion({ r, area, edita, editar }: { r: any; area: number; edita: boolean; editar: (e: any) => void }) {
   const { puede, cong } = useSesion();
   const puestos = r.puestos.filter((p: any) => p.area_id === area);
-  const linea = (p: any) => <div key={p.id} className={`puesto ${p.hora ? '' : 'sin-hora'}`}>
+  const linea = (p: any) => { const aCargo = !p.personas.length && /^a cargo de/i.test(p.titulo ?? ''); return <div key={p.id} className={`puesto ${p.hora ? '' : 'sin-hora'}`}>
     {p.hora && <span className="hora suave numero">{horaCorta(p.hora)}</span>}
-    <span>{p.titulo ?? p.nombre}{p.minutos ? <span className="suave"> ({p.minutos} min)</span> : null}{p.titulo && p.titulo !== p.nombre && <span className="chico suave"><br />{p.nombre}</span>}</span>
-    <span className="quien">{p.personas.length ? p.personas.map((x: any, i: number) => <Fragment key={x.id}>{i > 0 && (area === 2 ? ' / ' : ', ')}{x.id === cong!.personaId ? <mark>{x.nombre} (vos)</mark> : x.nombre}</Fragment>) : <span className="vacio">Sin asignar</span>}</span>
+    <span>{aCargo ? p.nombre : p.titulo ?? p.nombre}{p.minutos ? <span className="suave"> ({p.minutos} min)</span> : null}{p.titulo && !aCargo && p.titulo !== p.nombre && <span className="chico suave"><br />{p.nombre}</span>}</span>
+    <span className="quien">{p.personas.length ? p.personas.map((x: any, i: number) => <Fragment key={x.id}>{i > 0 && (area === 2 ? ' / ' : ', ')}{x.id === cong!.personaId ? <mark>{x.nombre} (vos)</mark> : x.nombre}</Fragment>) : <span className="vacio">{aCargo ? p.titulo : 'Sin asignar'}</span>}</span>
     {edita && r.estado === 'programada' ? <Boton tipo="redondo editar" icono="lapiz" aria-label={`Asignar ${p.nombre}`} onClick={() => editar({ que: 'puesto', r, p })} /> : <span />}
-  </div>;
+  </div>; };
+  // Cuántas partes hay en "Seamos mejores maestros" y "Nuestra vida cristiana" cambia cada semana: las que sobran no se muestran.
+  const numero = (p: any) => Number(/ (\d+)$/.exec(p.nombre)?.[1] ?? 0);
+  const cargada = (p: any) => p.personas.length > 0 || !!p.titulo;
+  const visibles = (s: string, l: any[]) => { const hay = l.some((p) => numero(p) && cargada(p)); return l.filter((p) => cargada(p) || !numero(p) || (numero(p) <= (s === 'maestros' ? 3 : 1) && (edita || !hay))); };
   const generales = puestos.filter((p: any) => p.seccion === 'general');
   const esFinal = (p: any) => /final|conclusi/i.test(p.nombre);
   return <section className="tarjeta">
@@ -52,7 +73,7 @@ function Reunion({ r, area, edita, editar }: { r: any; area: number; edita: bool
     {r.estado === 'programada' && <>
       {area === 2 && (r.tema || r.canciones || edita) && <div className="fila entre"><p>{r.tema && <strong>{r.tema}</strong>}{r.tema && r.canciones && ', '}{r.canciones && `canciones ${r.canciones}`}{!r.tema && !r.canciones && <span className="suave">Sin lectura ni canciones cargadas</span>}</p>{edita && <Boton tipo="redondo" icono="lapiz" aria-label="Cambiar lectura y canciones" onClick={() => editar({ que: 'tema', r })} />}</div>}
       <div>{generales.filter((p: any) => !esFinal(p)).map(linea)}</div>
-      {SECCIONES.map(([s, t]) => { const l = puestos.filter((p: any) => p.seccion === s); return l.length > 0 && <div key={s} className={`seccion ${s}`}><h3>{t}</h3>{l.map(linea)}</div>; })}
+      {SECCIONES.map(([s, t]) => { const l = puestos.filter((p: any) => p.seccion === s), oculta = l.find((p: any) => !visibles(s, l).includes(p)); return l.length > 0 && <div key={s} className={`seccion ${s}`}><h3>{t}</h3>{visibles(s, l).map(linea)}{edita && oculta && <Boton icono="mas" onClick={() => editar({ que: 'puesto', r, p: oculta })}>Agregar otra parte</Boton>}</div>; })}
       <div>{generales.filter(esFinal).map(linea)}</div>
       {area === 1 && r.veMateriales && <Boton icono="archivo" onClick={() => editar({ que: 'material', r })}>Archivos para sonido{r.materiales ? ` (${r.materiales})` : ''}</Boton>}
     </>}

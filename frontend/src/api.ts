@@ -74,7 +74,7 @@ export function useAccion() {
 // ---------- Fechas (siempre AAAA-MM-DD, sin horas ni husos) ----------
 const f = (o: Intl.DateTimeFormatOptions) => { const x = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', ...o }); return (d: string) => x.format(new Date(`${d.slice(0, 10)}T00:00:00Z`)); };
 export const diaLargo = f({ weekday: 'long', day: 'numeric', month: 'long' });
-export const diaCorto = f({ weekday: 'short', day: 'numeric', month: 'numeric' });
+export const diaSemana = f({ weekday: 'long' });
 export const diaMes = f({ day: 'numeric', month: 'long' });
 export const mesCorto = (d: string) => f({ month: 'short' })(d).replace('.', '');
 export const mesLargo = (m: string) => f({ month: 'long', year: 'numeric' })(`${m}-01`);
@@ -84,4 +84,7 @@ export const sumarMeses = (m: string, n: number) => { const x = new Date(`${m}-0
 export const horaCorta = (h?: string | null) => h?.slice(0, 5) ?? '';
 export const momento = (iso: string) => new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', hour12: false });
 export const DIAS = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+export const enLista = (l: string[]) => new Intl.ListFormat('es-AR').format(l);
+/** "el 5" o "los días 5, 12 y 19", cuando ya se sabe de qué mes son. */
+export const losDias = (fechas: string[]) => `${fechas.length > 1 ? 'los días' : 'el'} ${enLista(fechas.map((x) => String(Number(x.slice(8)))))}`;
 export const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

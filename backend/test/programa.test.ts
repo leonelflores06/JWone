@@ -43,12 +43,13 @@ test('Excel en grilla: varios nombres por celda, título arriba, limpieza con gr
   assert.equal(de('Alguien Más').estado, 'error');
   assert.equal((await semana(g.admin, g.c, martes)).reuniones[0].puestos.every((p: any) => !p.personas.length), true, 'la vista previa no asigna nada');
 
-  assert.equal((await g.admin.pedir('POST', `${g.c}/importaciones/${r.json.id}/aplicar`)).estado, 200);
-  assert.equal((await g.admin.pedir('POST', `${g.c}/importaciones/${r.json.id}/aplicar`)).estado, 409);
+  assert.equal((await g.admin.pedir('POST', `${g.c}/importaciones/${r.json.id}/aplicar`)).estado, 409, 'sin haber visto la vista previa no se aplica');
+  assert.equal((await g.admin.pedir('POST', `${g.c}/importaciones/${r.json.id}/aplicar`, { huella: previa.huella })).estado, 200);
+  assert.equal((await g.admin.pedir('POST', `${g.c}/importaciones/${r.json.id}/aplicar`, { huella: previa.huella })).estado, 409);
   const sem = await semana(g.admin, g.c, martes);
   const quien = (i: number, puesto: string) => sem.reuniones[i].puestos.find((p: any) => p.nombre === puesto).personas.map((p: any) => p.nombre);
   assert.deepEqual(quien(0, 'Acomodadores'), ['Tomás Rivero', 'Bruno Peralta']);
-  assert.deepEqual(quien(0, 'Sonido'), ['Bruno Peralta', 'Tomás Rivero']);
+  assert.deepEqual(quien(0, 'Consola'), ['Bruno Peralta', 'Tomás Rivero']);
   assert.deepEqual(quien(0, 'Responsable de limpieza'), ['Luis Mena']);
   assert.deepEqual([quien(1, 'Presidente'), quien(1, 'Lector de La Atalaya')], [['Luis Mena'], ['Iván Sosa']]);
   assert.equal(sem.limpieza_grupo, 'Grupo 3');
@@ -70,12 +71,13 @@ test('Excel de grupos de predicación y lista; la plantilla se puede volver a su
   const martes = s[1].reuniones.split('|')[0];
   const lista = await crear([{ sheet: 'L', data: [['Fecha', 'Puesto', 'Nombre', 'Tema'].map(t), [martes.split('-').reverse().join('/'), 'Seamos mejores maestros 1', 'Luna Sol / Arias Eva', 'Empecemos conversaciones'].map(t)] }]);
   const l = await g.admin.pedir('POST', `${g.c}/importaciones/asignaciones`, archivo(lista, 'l.xlsx'));
-  await g.admin.pedir('POST', `${g.c}/importaciones/${l.json.id}/aplicar`);
+  const { huella } = (await g.admin.pedir('GET', `${g.c}/importaciones/${l.json.id}`)).json;
+  await g.admin.pedir('POST', `${g.c}/importaciones/${l.json.id}/aplicar`, { huella });
   const parte = (await semana(g.admin, g.c, martes)).reuniones[0].puestos.find((x: any) => x.nombre === 'Seamos mejores maestros 1');
   assert.deepEqual([parte.titulo, parte.personas.length], ['Empecemos conversaciones', 2]);
 
-  const plantilla = await g.admin.pedir('GET', `${g.c}/plantilla-asignaciones`);
-  assert.equal((await g.admin.pedir('POST', `${g.c}/importaciones/asignaciones`, archivo(plantilla.b, 'p.xlsx'))).estado, 400, 'vacía: avisa que no hay asignaciones');
+  const nueva = await congregacion(), plantilla = await nueva.admin.pedir('GET', `${nueva.c}/plantilla-asignaciones`);
+  assert.equal((await nueva.admin.pedir('POST', `${nueva.c}/importaciones/asignaciones`, archivo(plantilla.b, 'p.xlsx'))).estado, 400, 'vacía: avisa que no hay asignaciones');
   assert.equal((await g.admin.pedir('POST', `${g.c}/importaciones/asignaciones`, archivo(PNG, 'p.xlsx'))).estado, 400);
 });
 

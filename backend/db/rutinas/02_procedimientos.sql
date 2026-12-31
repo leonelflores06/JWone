@@ -181,6 +181,10 @@ BEGIN
   END IF;
   UPDATE asignaciones SET persona_id = p_con_cuenta WHERE persona_id = p_sin_cuenta;
   UPDATE importacion_filas SET persona_id = p_con_cuenta WHERE persona_id = p_sin_cuenta;
+  UPDATE asignaciones_automaticas SET persona_id = p_con_cuenta WHERE persona_id = p_sin_cuenta;
+  INSERT IGNORE INTO puestos_autorizados (congregacion_id, puesto_id, persona_id)
+    SELECT congregacion_id, puesto_id, p_con_cuenta FROM puestos_autorizados WHERE persona_id = p_sin_cuenta;
+  DELETE FROM puestos_autorizados WHERE persona_id = p_sin_cuenta;
   UPDATE salidas_predicacion SET conductor_id = p_con_cuenta WHERE conductor_id = p_sin_cuenta;
   UPDATE grupos_predicacion SET encargado_id = p_con_cuenta WHERE encargado_id = p_sin_cuenta;
   UPDATE grupos_predicacion SET auxiliar_id = p_con_cuenta WHERE auxiliar_id = p_sin_cuenta;
